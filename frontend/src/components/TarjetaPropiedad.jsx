@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import BotonCompartir from './BotonCompartir'
+import BotonComparar from './BotonComparar'
 import BotonFavorito from './BotonFavorito'
 import { disponibleYa, formatearDisponibilidad } from '../utils/disponibilidad'
 import { formatearHabitaciones, formatearPrecio, formatearUbicacion } from '../utils/propiedad'
@@ -41,16 +42,17 @@ function Publicador({ contacto, tono }) {
  * Tarjeta del listado público (#72): foto, precio con expensas, título y ubicación, detalle y
  * quién publica. Sin caja: la foto redondeada y el texto debajo.
  * Toda la tarjeta es un link al detalle de la propiedad; encima van el corazón de favorito (#82) y
- * el botón de compartir por WhatsApp (#151).
+ * el botón de compartir por WhatsApp (#151). Abajo a la izquierda de la foto, "Comparar" (#152).
  *
  * @param {object} props.propiedad  un elemento de GET /propiedades
  * @param {boolean} [props.conFavorito=true]  false en Mis propiedades (#78): no se guardan las propias
+ * @param {boolean} [props.conComparar=true]  false en Mis propiedades: no tiene sentido comparar las propias
  * @param {boolean} [props.resaltada]  su pin está resaltado en el mapa del listado (#141)
  * @param {Function} [props.onResaltar]  recibe el id al pasar el mouse o enfocar la tarjeta, y null al salir
  *
  * Si `propiedad.estado` es ALQUILADA lleva un cartel (se ve en Mis propiedades y en Favoritos).
  */
-export default function TarjetaPropiedad({ propiedad, conFavorito = true, resaltada = false, onResaltar }) {
+export default function TarjetaPropiedad({ propiedad, conFavorito = true, conComparar = true, resaltada = false, onResaltar }) {
   const { id, titulo, precio, moneda, expensas, habitaciones, metrosCuadrados, imagenes, estado, disponibleDesde } = propiedad
   const alquilada = estado === 'ALQUILADA'
   const foto = imagenes?.[0]
@@ -133,6 +135,12 @@ export default function TarjetaPropiedad({ propiedad, conFavorito = true, resalt
         className={`absolute top-2.5 ${conFavorito ? 'right-[3.75rem]' : 'right-2.5'}`}
       />
       {conFavorito && <BotonFavorito tipo="propiedad" id={id} className="absolute right-2.5 top-2.5" />}
+      {/* Misma caja que la foto, para ubicar el botón en su esquina de abajo (las alquiladas no se comparan) */}
+      {conComparar && !alquilada && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[5/4]">
+          <BotonComparar id={id} variante="tarjeta" className="pointer-events-auto absolute bottom-2.5 left-2.5" />
+        </div>
+      )}
     </div>
   )
 }

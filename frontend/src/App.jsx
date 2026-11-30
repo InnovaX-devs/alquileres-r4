@@ -14,6 +14,7 @@ import MisVisitas from './pages/MisVisitas'
 import VisitasRecibidas from './pages/VisitasRecibidas'
 import CrearAlerta from './pages/CrearAlerta'
 import MisAlertas from './pages/MisAlertas'
+import Comparar from './pages/Comparar'
 import NotFound from './pages/NotFound'
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
         {/* Públicas */}
         <Route path="/" element={<Home />} />
         <Route path="/propiedades/:id" element={<PropiedadDetalle />} />
+        <Route path="/comparar" element={<Comparar />} />
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Register />} />
 
