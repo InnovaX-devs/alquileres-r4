@@ -88,6 +88,8 @@ public class CompartirPropiedadService {
         String descripcion = String.join(" · ", partes);
         if (propiedad.getEstado() == EstadoPropiedad.ALQUILADA) {
             descripcion = "Ya alquilada · " + descripcion;
+        } else if (propiedad.estaSinPlazas()) {
+            descripcion = "Sin plazas por ahora · " + descripcion;
         }
 
         String foto = primeraFoto(propiedad);

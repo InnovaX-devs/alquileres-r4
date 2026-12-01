@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import BotonCompartir from './BotonCompartir'
 import BotonComparar from './BotonComparar'
 import BotonFavorito from './BotonFavorito'
+import { TEXTO_SIN_PLAZAS, sinPlazas } from '../utils/alojamiento'
 import { disponibleYa, formatearDisponibilidad } from '../utils/disponibilidad'
 import { formatearBajaPrecio, formatearHabitaciones, formatearPrecio, formatearUbicacion } from '../utils/propiedad'
 
@@ -50,11 +51,14 @@ function Publicador({ contacto, tono }) {
  * @param {boolean} [props.resaltada]  su pin está resaltado en el mapa del listado (#141)
  * @param {Function} [props.onResaltar]  recibe el id al pasar el mouse o enfocar la tarjeta, y null al salir
  *
- * Si `propiedad.estado` es ALQUILADA lleva un cartel (se ve en Mis propiedades y en Favoritos).
+ * Si `propiedad.estado` es ALQUILADA, o es una residencia sin plazas (#149), lleva un cartel (se ve en
+ * Mis propiedades y en Favoritos).
  */
 export default function TarjetaPropiedad({ propiedad, conFavorito = true, conComparar = true, resaltada = false, onResaltar }) {
   const { id, titulo, precio, moneda, expensas, habitaciones, metrosCuadrados, imagenes, estado, disponibleDesde } = propiedad
   const alquilada = estado === 'ALQUILADA'
+  const completa = !alquilada && sinPlazas(propiedad)
+  const cartel = alquilada ? 'Alquilada' : completa ? TEXTO_SIN_PLAZAS : null
   const foto = imagenes?.[0]
   const [fotoRota, setFotoRota] = useState(false)
 
@@ -93,9 +97,9 @@ export default function TarjetaPropiedad({ propiedad, conFavorito = true, conCom
           ) : (
             <SinFoto />
           )}
-          {alquilada && (
+          {cartel && (
             <span className="absolute left-3 top-3 rounded-lg bg-pino-900/85 px-2.5 py-1 text-sm font-bold text-white">
-              Alquilada
+              {cartel}
             </span>
           )}
         </div>
@@ -126,8 +130,8 @@ export default function TarjetaPropiedad({ propiedad, conFavorito = true, conCom
 
         {detalle && <p className="mt-0.5 text-[15px] text-gray-600">{detalle}</p>}
 
-        {/* Desde cuándo se puede entrar (#154); las alquiladas ya tienen su cartel */}
-        {!alquilada && (
+        {/* Desde cuándo se puede entrar (#154); las alquiladas y las que no tienen plazas ya tienen su cartel */}
+        {!cartel && (
           <p className={`mt-0.5 text-[15px] ${disponibleYa(disponibleDesde) ? 'text-gray-600' : 'font-bold text-gray-900'}`}>
             {formatearDisponibilidad(disponibleDesde)}
           </p>

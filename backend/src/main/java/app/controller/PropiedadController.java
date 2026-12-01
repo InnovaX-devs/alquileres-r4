@@ -58,6 +58,7 @@ public class PropiedadController {
      * Listado público; todos los filtros son opcionales y combinables (issue #58).
      * {@code tipoAlojamiento} y {@code garantia} aceptan uno o varios valores, separados por coma
      * ({@code ?garantia=RECIBO_SUELDO,SEGURO_CAUCION}) o repitiendo el parámetro (issue #147).
+     * Las residencias con 0 plazas solo vienen con {@code ?incluirSinPlazas=true} (issue #149).
      */
     @GetMapping
     public ResponseEntity<ApiResponse<List<PropiedadDetalleResponse>>> listar(
@@ -70,11 +71,12 @@ public class PropiedadController {
             @RequestParam(required = false) List<TipoAlojamiento> tipoAlojamiento,
             @RequestParam(required = false) Boolean amoblado,
             @RequestParam(required = false) Boolean serviciosIncluidos,
-            @RequestParam(required = false) List<Garantia> garantia
+            @RequestParam(required = false) List<Garantia> garantia,
+            @RequestParam(defaultValue = "false") boolean incluirSinPlazas
     ) {
         FiltrosPropiedad filtros = new FiltrosPropiedad(precioMin, precioMax, moneda, habitacionesMin, calle,
                 disponibleAntesDe, aSet(tipoAlojamiento, TipoAlojamiento.class), amoblado, serviciosIncluidos,
-                aSet(garantia, Garantia.class));
+                aSet(garantia, Garantia.class), incluirSinPlazas);
         return ApiResponse.ok("Propiedades obtenidas", propiedadService.listar(filtros));
     }
 

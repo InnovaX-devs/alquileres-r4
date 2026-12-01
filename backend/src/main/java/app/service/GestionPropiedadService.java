@@ -100,6 +100,27 @@ public class GestionPropiedadService {
         return PropiedadDetalleResponse.paraPublicador(guardada);
     }
 
+    /** Cambia solo las plazas disponibles de una residencia, sin tocar el resto de la publicación (issue #149). */
+    @Transactional
+    public PropiedadDetalleResponse actualizarPlazas(Long id, Integer plazas, String emailUsuario) {
+        if (plazas == null || plazas < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Las plazas disponibles tienen que ser 0 o más");
+        }
+
+        Propiedad propiedad = buscarGestionable(id, emailUsuario, "cambiar las plazas de");
+        if (!propiedad.esResidencia()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Solo las residencias tienen plazas disponibles");
+        }
+
+        Integer anteriores = propiedad.getPlazasDisponibles();
+        propiedad.setPlazasDisponibles(plazas);
+        Propiedad guardada = propiedadRepository.save(propiedad);
+        log.info("Plazas actualizadas: propiedadId={}, {} -> {}", id, anteriores, plazas);
+
+        return PropiedadDetalleResponse.paraPublicador(guardada);
+    }
+
     /**
      * Elimina la propiedad junto con sus fotos, los favoritos que la guardaban y sus pedidos de visita.
      * Las fotos se borran del almacenamiento recién cuando la base confirmó la eliminación: si algo

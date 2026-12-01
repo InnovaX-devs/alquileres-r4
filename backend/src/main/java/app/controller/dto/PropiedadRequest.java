@@ -5,6 +5,7 @@ import app.model.Garantia;
 import app.model.Moneda;
 import app.model.Propiedad;
 import app.model.TipoAlojamiento;
+import app.model.TipoHabitacion;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
@@ -60,6 +61,13 @@ public class PropiedadRequest {
     private Set<Garantia> garantiasAceptadas;
     @Min(value = 1, message = "El contrato mínimo debe ser de al menos 1 mes")
     private Integer contratoMinimoMeses;
+
+    // Datos de residencias (issue #149). Solo valen con tipoAlojamiento = RESIDENCIA; si no, se descartan.
+    @Min(value = 0, message = "Las plazas disponibles no pueden ser negativas")
+    private Integer plazasDisponibles;
+    private TipoHabitacion tipoHabitacion;
+    private String incluye;
+    private String reglas;
 
     /** "Sin garantía" no tiene sentido junto con otras garantías (issue #147). */
     @JsonIgnore
@@ -121,6 +129,12 @@ public class PropiedadRequest {
         propiedad.setServiciosIncluidos(serviciosIncluidos);
         propiedad.setGarantiasAceptadas(garantiasAceptadas);
         propiedad.setContratoMinimoMeses(contratoMinimoMeses);
+        // Si deja de ser residencia, sus datos se borran: así el listado solo mira las plazas
+        boolean residencia = propiedad.esResidencia();
+        propiedad.setPlazasDisponibles(residencia ? plazasDisponibles : null);
+        propiedad.setTipoHabitacion(residencia ? tipoHabitacion : null);
+        propiedad.setIncluye(residencia ? incluye : null);
+        propiedad.setReglas(residencia ? reglas : null);
     }
 
     public String getTitulo() { return titulo; }
@@ -185,4 +199,16 @@ public class PropiedadRequest {
 
     public Integer getContratoMinimoMeses() { return contratoMinimoMeses; }
     public void setContratoMinimoMeses(Integer contratoMinimoMeses) { this.contratoMinimoMeses = contratoMinimoMeses; }
+
+    public Integer getPlazasDisponibles() { return plazasDisponibles; }
+    public void setPlazasDisponibles(Integer plazasDisponibles) { this.plazasDisponibles = plazasDisponibles; }
+
+    public TipoHabitacion getTipoHabitacion() { return tipoHabitacion; }
+    public void setTipoHabitacion(TipoHabitacion tipoHabitacion) { this.tipoHabitacion = tipoHabitacion; }
+
+    public String getIncluye() { return incluye; }
+    public void setIncluye(String incluye) { this.incluye = incluye; }
+
+    public String getReglas() { return reglas; }
+    public void setReglas(String reglas) { this.reglas = reglas; }
 }

@@ -76,6 +76,19 @@ public class Propiedad {
     // Mínimo de meses de contrato (>= 1). Null = sin mínimo informado.
     private Integer contratoMinimoMeses;
 
+    // ── Datos de residencias (issue #149). Solo se cargan con tipoAlojamiento = RESIDENCIA; en el resto
+    // quedan null. Plazas null = no informadas (se lista igual); 0 = sin plazas (no se lista por defecto).
+    private Integer plazasDisponibles;
+
+    @Enumerated(EnumType.STRING)
+    private TipoHabitacion tipoHabitacion;
+
+    @Column(columnDefinition = "TEXT")
+    private String incluye;
+
+    @Column(columnDefinition = "TEXT")
+    private String reglas;
+
     @Enumerated(EnumType.STRING)
     private Fuente fuente;
 
@@ -130,6 +143,15 @@ public class Propiedad {
 
     public boolean estaAlquilada() {
         return getEstado() == EstadoPropiedad.ALQUILADA;
+    }
+
+    public boolean esResidencia() {
+        return tipoAlojamiento == TipoAlojamiento.RESIDENCIA;
+    }
+
+    /** Residencia que informó 0 plazas (issue #149). Si no las informó, no cuenta como completa. */
+    public boolean estaSinPlazas() {
+        return esResidencia() && plazasDisponibles != null && plazasDisponibles == 0;
     }
 
     /**
@@ -224,6 +246,18 @@ public class Propiedad {
 
     public Integer getContratoMinimoMeses() { return contratoMinimoMeses; }
     public void setContratoMinimoMeses(Integer contratoMinimoMeses) { this.contratoMinimoMeses = contratoMinimoMeses; }
+
+    public Integer getPlazasDisponibles() { return plazasDisponibles; }
+    public void setPlazasDisponibles(Integer plazasDisponibles) { this.plazasDisponibles = plazasDisponibles; }
+
+    public TipoHabitacion getTipoHabitacion() { return tipoHabitacion; }
+    public void setTipoHabitacion(TipoHabitacion tipoHabitacion) { this.tipoHabitacion = tipoHabitacion; }
+
+    public String getIncluye() { return incluye; }
+    public void setIncluye(String incluye) { this.incluye = incluye; }
+
+    public String getReglas() { return reglas; }
+    public void setReglas(String reglas) { this.reglas = reglas; }
 
     public Fuente getFuente() { return fuente; }
     public void setFuente(Fuente fuente) { this.fuente = fuente; }

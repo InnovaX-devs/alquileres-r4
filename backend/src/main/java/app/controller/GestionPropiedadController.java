@@ -1,5 +1,6 @@
 package app.controller;
 
+import app.controller.dto.ActualizarPlazasRequest;
 import app.controller.dto.ApiResponse;
 import app.controller.dto.CambiarEstadoPropiedadRequest;
 import app.controller.dto.PropiedadDetalleResponse;
@@ -41,6 +42,16 @@ public class GestionPropiedadController {
             Authentication authentication) {
         return ApiResponse.ok("Estado de la propiedad actualizado",
                 gestionPropiedadService.cambiarEstado(id, request.getEstado(), authentication.getName()));
+    }
+
+    /** {"plazasDisponibles": 3}. Solo residencias (issue #149). */
+    @PatchMapping("/{id}/plazas")
+    public ResponseEntity<ApiResponse<PropiedadDetalleResponse>> actualizarPlazas(
+            @PathVariable Long id,
+            @Valid @RequestBody ActualizarPlazasRequest request,
+            Authentication authentication) {
+        return ApiResponse.ok("Plazas actualizadas",
+                gestionPropiedadService.actualizarPlazas(id, request.getPlazasDisponibles(), authentication.getName()));
     }
 
     @DeleteMapping("/{id}")

@@ -57,6 +57,11 @@ export function cambiarEstadoPropiedad(id, estado) {
   return api.patch(`/propiedades/${encodeURIComponent(id)}/estado`, { estado })
 }
 
+/** Cambiar solo las plazas de una residencia propia (#149): PATCH /propiedades/{id}/plazas. */
+export function actualizarPlazas(id, plazasDisponibles) {
+  return api.patch(`/propiedades/${encodeURIComponent(id)}/plazas`, { plazasDisponibles })
+}
+
 /** Eliminar una propiedad propia, con sus fotos: DELETE /propiedades/{id}. */
 export function eliminarPropiedad(id) {
   return api.delete(`/propiedades/${encodeURIComponent(id)}`)

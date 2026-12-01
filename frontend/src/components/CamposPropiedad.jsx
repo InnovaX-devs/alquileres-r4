@@ -2,7 +2,7 @@ import { Card, Input, Select, Textarea } from './ui'
 import SelectorUbicacion from './SelectorUbicacion'
 import BotonesOpcion from './BotonesOpcion'
 import { MONEDAS, OPCIONES_AMOBLADO, OPCIONES_IMPUESTOS, OPCIONES_SERVICIOS } from '../utils/formularioPropiedad'
-import { GARANTIAS, TIPOS_ALOJAMIENTO, alternarGarantia } from '../utils/alojamiento'
+import { GARANTIAS, TIPOS_ALOJAMIENTO, TIPOS_HABITACION, alternarGarantia, esResidencia } from '../utils/alojamiento'
 import { hoyISO } from '../utils/disponibilidad'
 
 export function Seccion({ titulo, children }) {
@@ -166,6 +166,45 @@ export default function CamposPropiedad({ datos, errores, onCambiar, ubicacion, 
           onCambiar={(tipo) => onCambiar('tipoAlojamiento', datos.tipoAlojamiento === tipo ? '' : tipo)}
           error={errores.tipoAlojamiento}
         />
+        {/* Solo residencias (#149) */}
+        {esResidencia(datos) && (
+          <>
+            <div className="sm:w-1/2 sm:pr-2">
+              <Input
+                label="Plazas disponibles"
+                opcional
+                type="number"
+                inputMode="numeric"
+                min="0"
+                step="1"
+                placeholder="Ej: 4"
+                ayuda="Con 0 plazas deja de aparecer en el listado."
+                {...campo('plazasDisponibles')}
+              />
+            </div>
+            <BotonesOpcion
+              id="tipoHabitacion"
+              label="Habitaciones"
+              opcional
+              opciones={TIPOS_HABITACION}
+              valor={datos.tipoHabitacion}
+              onCambiar={(tipo) => onCambiar('tipoHabitacion', datos.tipoHabitacion === tipo ? '' : tipo)}
+              error={errores.tipoHabitacion}
+            />
+            <Textarea
+              label="Qué incluye"
+              opcional
+              placeholder="Ej: desayuno y cena, limpieza, wifi"
+              {...campo('incluye')}
+            />
+            <Textarea
+              label="Reglas de convivencia"
+              opcional
+              placeholder="Ej: horarios, visitas, mascotas"
+              {...campo('reglas')}
+            />
+          </>
+        )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select label="¿Está amoblada?" opcional opciones={OPCIONES_AMOBLADO} {...campo('amoblado')} />
           <Select

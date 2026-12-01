@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import TarjetaPropiedad from '../components/TarjetaPropiedad'
 import { ErrorConReintento, Vacio } from '../components/EstadoCarga'
-import { cambiarEstadoPropiedad, eliminarPropiedad, listarMisPropiedades } from '../services/propiedades'
+import { actualizarPlazas, cambiarEstadoPropiedad, eliminarPropiedad, listarMisPropiedades } from '../services/propiedades'
+import { esResidencia } from '../utils/alojamiento'
+import { errorPlazas } from '../utils/formularioPropiedad'
 import { useToast } from '../hooks/useToast'
-import { Button, CLASES_CARD, Modal } from '../components/ui'
+import { Button, CLASES_CARD, Input, Modal } from '../components/ui'
 
 const grilla = 'grid gap-6 sm:grid-cols-2 lg:grid-cols-3'
 
@@ -41,6 +43,51 @@ function ConfirmarEliminar({ propiedad, eliminando, onConfirmar, onCerrar }) {
   )
 }
 
+/**
+ * Plazas libres de una residencia (#149): se cambian acá, sin entrar a editar la publicación.
+ *
+ * @param {Function} props.onGuardar  recibe la cantidad
+ */
+function Plazas({ propiedad, guardando, bloqueado, onGuardar }) {
+  const guardadas = propiedad.plazasDisponibles
+  const [valor, setValor] = useState(String(guardadas ?? ''))
+  const [error, setError] = useState(null)
+
+  const enviar = (event) => {
+    event.preventDefault()
+    const encontrado = valor.trim() === '' ? 'Ingresá las plazas' : errorPlazas(valor)
+    setError(encontrado)
+    if (!encontrado) onGuardar(Number(valor))
+  }
+
+  const sinCambios = valor.trim() !== '' && Number(valor) === guardadas
+
+  return (
+    <form onSubmit={enviar} noValidate className="mt-3 flex items-end gap-2">
+      <div className="w-36">
+        <Input
+          id={`plazas-${propiedad.id}`}
+          label="Plazas disponibles"
+          type="number"
+          inputMode="numeric"
+          min="0"
+          step="1"
+          value={valor}
+          onChange={(event) => {
+            setValor(event.target.value)
+            setError(null)
+          }}
+          error={error}
+          disabled={bloqueado}
+        />
+      </div>
+      <Button type="submit" variante="secundario" cargando={guardando} disabled={bloqueado || sinCambios}>
+        Actualizar
+      </Button>
+    </form>
+  )
+}
+
 /** Editar, marcar como alquilada / volver a publicar y eliminar, debajo de cada tarjeta. */
 function Acciones({ propiedad, ocupada, onCambiarEstado, onEliminar }) {
   const alquilada = propiedad.estado === 'ALQUILADA'
@@ -64,7 +111,7 @@ export default function MisPropiedades() {
   const toast = useToast()
   const [resultado, setResultado] = useState(null)
   const [intento, setIntento] = useState(0)
-  const [ocupadas, setOcupadas] = useState({}) // { [id]: 'estado' | 'eliminar' }
+  const [ocupadas, setOcupadas] = useState({}) // { [id]: 'estado' | 'plazas' | 'eliminar' }
   const [aEliminar, setAEliminar] = useState(null) // propiedad del modal de confirmación
 
   useEffect(() => {
@@ -101,6 +148,23 @@ export default function MisPropiedades() {
       )
     } catch (e) {
       toast.error(e, 'No se pudo cambiar el estado de la propiedad')
+    } finally {
+      marcarOcupada(propiedad.id, undefined)
+    }
+  }
+
+  const cambiarPlazas = async (propiedad, plazas) => {
+    marcarOcupada(propiedad.id, 'plazas')
+    try {
+      const actualizada = await actualizarPlazas(propiedad.id, plazas)
+      reemplazar(propiedad.id, (lista) => lista.map((p) => (p.id === propiedad.id ? actualizada : p)))
+      toast.exito(
+        plazas === 0
+          ? 'Listo, quedó sin plazas por ahora. No aparece en el listado hasta que sumes plazas.'
+          : 'Plazas actualizadas',
+      )
+    } catch (e) {
+      toast.error(e, 'No se pudieron actualizar las plazas')
     } finally {
       marcarOcupada(propiedad.id, undefined)
     }
@@ -143,6 +207,14 @@ export default function MisPropiedades() {
             <div className="flex-1">
               <TarjetaPropiedad propiedad={propiedad} conFavorito={false} conComparar={false} />
             </div>
+            {esResidencia(propiedad) && (
+              <Plazas
+                propiedad={propiedad}
+                guardando={ocupadas[propiedad.id] === 'plazas'}
+                bloqueado={!!ocupadas[propiedad.id]}
+                onGuardar={(plazas) => cambiarPlazas(propiedad, plazas)}
+              />
+            )}
             <Acciones
               propiedad={propiedad}
               ocupada={ocupadas[propiedad.id]}

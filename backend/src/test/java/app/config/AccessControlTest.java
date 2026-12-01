@@ -139,6 +139,7 @@ class AccessControlTest {
             "DELETE,/propiedades/1/imagenes/2",
             "PUT,/propiedades/1",
             "PATCH,/propiedades/1/estado",
+            "PATCH,/propiedades/1/plazas",
             "DELETE,/propiedades/1",
             "POST,/inmobiliarias",
             "POST,/alertas",
@@ -226,6 +227,7 @@ class AccessControlTest {
             "GET,/propiedades/mias",
             "GET,/geocodificacion?calle=Sobremonte",
             "PATCH,/propiedades/1/estado",
+            "PATCH,/propiedades/1/plazas",
             "DELETE,/propiedades/1",
             "DELETE,/propiedades/1/imagenes/2"
     })

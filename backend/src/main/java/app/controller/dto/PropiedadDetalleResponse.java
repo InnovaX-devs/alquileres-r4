@@ -46,6 +46,11 @@ public class PropiedadDetalleResponse {
     private Boolean serviciosIncluidos;
     private List<String> garantiasAceptadas; // vacía = no informadas; orden fijo (el del enum)
     private Integer contratoMinimoMeses;
+    // Datos de residencias (issue #149). null = no informado, o no es una residencia.
+    private Integer plazasDisponibles;
+    private String tipoHabitacion;
+    private String incluye;
+    private String reglas;
     // Solo para quien publicó: las fotos con su id, para poder quitarlas al editar. En público es null.
     private List<ImagenPropiedadResponse> fotos;
 
@@ -105,6 +110,10 @@ public class PropiedadDetalleResponse {
                 .toList()
             : List.of();
         dto.contratoMinimoMeses = propiedad.getContratoMinimoMeses();
+        dto.plazasDisponibles = propiedad.getPlazasDisponibles();
+        dto.tipoHabitacion = propiedad.getTipoHabitacion() != null ? propiedad.getTipoHabitacion().name() : null;
+        dto.incluye = propiedad.getIncluye();
+        dto.reglas = propiedad.getReglas();
         dto.imagenes = propiedad.getImagenes() != null
             ? propiedad.getImagenes().stream()
                 .sorted(ORDEN_IMAGENES)
@@ -141,5 +150,9 @@ public class PropiedadDetalleResponse {
     public Boolean getServiciosIncluidos() { return serviciosIncluidos; }
     public List<String> getGarantiasAceptadas() { return garantiasAceptadas; }
     public Integer getContratoMinimoMeses() { return contratoMinimoMeses; }
+    public Integer getPlazasDisponibles() { return plazasDisponibles; }
+    public String getTipoHabitacion() { return tipoHabitacion; }
+    public String getIncluye() { return incluye; }
+    public String getReglas() { return reglas; }
     public List<ImagenPropiedadResponse> getFotos() { return fotos; }
 }

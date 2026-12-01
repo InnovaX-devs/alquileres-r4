@@ -162,6 +162,8 @@ public class PropiedadService {
      * {@code garantias} las que aceptan al menos una de esas garantías; {@code amoblado} y
      * {@code serviciosIncluidos} filtran por el valor pedido. Las que no tienen el dato cargado
      * (publicadas antes) no entran cuando se filtra por ese dato.
+     *
+     * Las residencias con 0 plazas no se listan, salvo con {@code incluirSinPlazas} (issue #149).
      */
     @Transactional(readOnly = true)
     public List<PropiedadDetalleResponse> listar(FiltrosPropiedad filtros) {
@@ -194,6 +196,11 @@ public class PropiedadService {
             predicados.add(cb.or(cb.isNull(root.get("estado")),
                     cb.equal(root.get("estado"), EstadoPropiedad.DISPONIBLE)));
 
+            if (!f.incluirSinPlazas()) {
+                // Null: no es una residencia o no informó las plazas
+                predicados.add(cb.or(cb.isNull(root.get("plazasDisponibles")),
+                        cb.greaterThan(root.<Integer>get("plazasDisponibles"), 0)));
+            }
             if (f.precioMin() != null) {
                 predicados.add(cb.greaterThanOrEqualTo(root.get("precio"), f.precioMin()));
             }
