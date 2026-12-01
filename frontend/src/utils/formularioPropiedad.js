@@ -5,6 +5,7 @@
 // errores se muestran en el campo que corresponde (ver erroresDelBackend).
 
 import { esFechaValida, hoyISO } from './disponibilidad'
+import { GARANTIAS, SIN_GARANTIA, TIPOS_ALOJAMIENTO } from './alojamiento'
 
 const LARGO_MAXIMO = 255 // columnas VARCHAR(255)
 const ENTERO_MAXIMO = 2_147_483_647 // Integer de Java: más grande, Jackson rechaza el cuerpo entero
@@ -22,6 +23,19 @@ export const OPCIONES_IMPUESTOS = [
   { valor: 'no', label: 'No, impuestos aparte' },
 ]
 
+// Amoblado y servicios incluidos (#148): igual que impuestos, true, false o null (no informado)
+export const OPCIONES_AMOBLADO = [
+  { valor: '', label: 'No especificar' },
+  { valor: 'si', label: 'Sí, amoblado' },
+  { valor: 'no', label: 'No, sin amoblar' },
+]
+
+export const OPCIONES_SERVICIOS = [
+  { valor: '', label: 'No especificar' },
+  { valor: 'si', label: 'Sí, incluye servicios' },
+  { valor: 'no', label: 'No, servicios aparte' },
+]
+
 export const PROPIEDAD_VACIA = {
   titulo: '',
   descripcion: '',
@@ -37,6 +51,12 @@ export const PROPIEDAD_VACIA = {
   metrosCuadrados: '',
   disponibleDesde: '', // 'YYYY-MM-DD'; vacío = ya disponible (#154)
   requisitosIngreso: '',
+  // Tipo de alojamiento (#148). Todos opcionales.
+  tipoAlojamiento: '', // un valor de TIPOS_ALOJAMIENTO; vacío = no informado
+  amoblado: '', // '' | 'si' | 'no'
+  serviciosIncluidos: '', // '' | 'si' | 'no'
+  garantiasAceptadas: [], // valores de GARANTIAS
+  contratoMinimoMeses: '',
 }
 
 const vacio = (valor) => String(valor ?? '').trim() === ''
@@ -81,6 +101,19 @@ function errorDisponibleDesde(valor, original) {
   return null
 }
 
+function errorTipoAlojamiento(valor) {
+  if (vacio(valor)) return null
+  return TIPOS_ALOJAMIENTO.some((tipo) => tipo.valor === valor) ? null : 'Elegí un tipo de alojamiento'
+}
+
+function errorGarantias(garantias = []) {
+  if (garantias.some((g) => !GARANTIAS.some((opcion) => opcion.valor === g))) return 'Elegí garantías de la lista'
+  if (garantias.includes(SIN_GARANTIA) && garantias.length > 1) {
+    return '"Sin garantía" no se puede combinar con otras garantías'
+  }
+  return null
+}
+
 /**
  * Errores por campo ({ campo: mensaje }); vacío si está todo bien.
  *
@@ -102,12 +135,20 @@ export function validarPropiedad(datos, { disponibleDesdeOriginal = '' } = {}) {
       minimo: 1,
       mensajeMinimo: 'Tiene que ser de al menos 1 mes',
     }),
+    tipoAlojamiento: errorTipoAlojamiento(datos.tipoAlojamiento),
+    garantiasAceptadas: errorGarantias(datos.garantiasAceptadas),
+    contratoMinimoMeses: errorEntero(datos.contratoMinimoMeses, {
+      minimo: 1,
+      mensajeMinimo: 'Tiene que ser de al menos 1 mes',
+    }),
   }
   return Object.fromEntries(Object.entries(errores).filter(([, mensaje]) => mensaje))
 }
 
 const textoONull = (valor) => (vacio(valor) ? null : valor.trim())
 const numeroONull = (valor) => (vacio(valor) ? null : Number(valor))
+const siNoONull = (valor) => (valor === '' || valor === undefined ? null : valor === 'si')
+const siNoDe = (booleano) => (booleano === true ? 'si' : booleano === false ? 'no' : '')
 
 /**
  * Cuerpo de POST /propiedades: textos recortados y los campos opcionales vacíos como null.
@@ -120,7 +161,7 @@ export function armarPropiedadRequest(datos, ubicacion = null) {
     precio: Number(datos.precio),
     moneda: datos.moneda,
     expensas: numeroONull(datos.expensas),
-    incluyeImpuestos: datos.incluyeImpuestos === '' ? null : datos.incluyeImpuestos === 'si',
+    incluyeImpuestos: siNoONull(datos.incluyeImpuestos),
     plazoActualizacionMeses: numeroONull(datos.plazoActualizacionMeses),
     calle: datos.calle.trim(),
     altura: datos.altura.trim(),
@@ -129,9 +170,20 @@ export function armarPropiedadRequest(datos, ubicacion = null) {
     metrosCuadrados: numeroONull(datos.metrosCuadrados),
     disponibleDesde: textoONull(datos.disponibleDesde),
     requisitosIngreso: textoONull(datos.requisitosIngreso),
+    tipoAlojamiento: textoONull(datos.tipoAlojamiento),
+    amoblado: siNoONull(datos.amoblado),
+    serviciosIncluidos: siNoONull(datos.serviciosIncluidos),
+    garantiasAceptadas: datos.garantiasAceptadas ?? [],
+    contratoMinimoMeses: numeroONull(datos.contratoMinimoMeses),
     latitud: ubicacion?.latitud ?? null,
     longitud: ubicacion?.longitud ?? null,
   }
+}
+
+// Errores del backend que no vienen con el nombre de un campo sino de su regla (@AssertTrue en
+// PropiedadRequest): se muestran en el campo al que se refieren
+const CAMPO_DE_REGLA = {
+  garantiasValidas: 'garantiasAceptadas',
 }
 
 /**
@@ -145,7 +197,8 @@ export function erroresDelBackend(detalles = []) {
   const otros = []
   for (const detalle of detalles ?? []) {
     const separador = String(detalle).indexOf(': ')
-    const campo = separador > 0 ? detalle.slice(0, separador) : null
+    const nombre = separador > 0 ? detalle.slice(0, separador) : null
+    const campo = CAMPO_DE_REGLA[nombre] ?? nombre
     if (campo && campo in PROPIEDAD_VACIA) {
       porCampo[campo] ??= detalle.slice(separador + 2)
     } else {
@@ -162,17 +215,13 @@ const textoDe = (valor) => (valor === null || valor === undefined ? '' : String(
  * Es la inversa de armarPropiedadRequest: los null pasan a '' y los números a texto.
  */
 export function datosDesdePropiedad(propiedad) {
-  let incluyeImpuestos = ''
-  if (propiedad.incluyeImpuestos === true) incluyeImpuestos = 'si'
-  if (propiedad.incluyeImpuestos === false) incluyeImpuestos = 'no'
-
   return {
     titulo: textoDe(propiedad.titulo),
     descripcion: textoDe(propiedad.descripcion),
     precio: textoDe(propiedad.precio),
     moneda: MONEDAS.some(({ valor }) => valor === propiedad.moneda) ? propiedad.moneda : 'ARS',
     expensas: textoDe(propiedad.expensas),
-    incluyeImpuestos,
+    incluyeImpuestos: siNoDe(propiedad.incluyeImpuestos),
     plazoActualizacionMeses: textoDe(propiedad.plazoActualizacionMeses),
     calle: textoDe(propiedad.calle),
     altura: textoDe(propiedad.altura),
@@ -181,6 +230,11 @@ export function datosDesdePropiedad(propiedad) {
     metrosCuadrados: textoDe(propiedad.metrosCuadrados),
     disponibleDesde: textoDe(propiedad.disponibleDesde),
     requisitosIngreso: textoDe(propiedad.requisitosIngreso),
+    tipoAlojamiento: textoDe(propiedad.tipoAlojamiento),
+    amoblado: siNoDe(propiedad.amoblado),
+    serviciosIncluidos: siNoDe(propiedad.serviciosIncluidos),
+    garantiasAceptadas: [...(propiedad.garantiasAceptadas ?? [])],
+    contratoMinimoMeses: textoDe(propiedad.contratoMinimoMeses),
   }
 }
 

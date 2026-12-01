@@ -1,6 +1,8 @@
 import { Card, Input, Select, Textarea } from './ui'
 import SelectorUbicacion from './SelectorUbicacion'
-import { MONEDAS, OPCIONES_IMPUESTOS } from '../utils/formularioPropiedad'
+import BotonesOpcion from './BotonesOpcion'
+import { MONEDAS, OPCIONES_AMOBLADO, OPCIONES_IMPUESTOS, OPCIONES_SERVICIOS } from '../utils/formularioPropiedad'
+import { GARANTIAS, TIPOS_ALOJAMIENTO, alternarGarantia } from '../utils/alojamiento'
 import { hoyISO } from '../utils/disponibilidad'
 
 export function Seccion({ titulo, children }) {
@@ -150,6 +152,52 @@ export default function CamposPropiedad({ datos, errores, onCambiar, ubicacion, 
           placeholder="Ej: garantía propietaria, recibo de sueldo, depósito"
           {...campo('requisitosIngreso')}
         />
+      </Seccion>
+
+      {/* Datos para estudiantes (#148). Todos opcionales. */}
+      <Seccion titulo="Tipo de alojamiento">
+        <BotonesOpcion
+          id="tipoAlojamiento"
+          label="Tipo"
+          opcional
+          opciones={TIPOS_ALOJAMIENTO}
+          valor={datos.tipoAlojamiento}
+          // Tocar el que ya está elegido lo deselecciona
+          onCambiar={(tipo) => onCambiar('tipoAlojamiento', datos.tipoAlojamiento === tipo ? '' : tipo)}
+          error={errores.tipoAlojamiento}
+        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Select label="¿Está amoblada?" opcional opciones={OPCIONES_AMOBLADO} {...campo('amoblado')} />
+          <Select
+            label="¿El precio incluye servicios?"
+            opcional
+            opciones={OPCIONES_SERVICIOS}
+            ayuda="Luz, agua, gas, internet."
+            {...campo('serviciosIncluidos')}
+          />
+        </div>
+        <BotonesOpcion
+          id="garantiasAceptadas"
+          label="Garantías que aceptás"
+          opcional
+          multiple
+          opciones={GARANTIAS}
+          valor={datos.garantiasAceptadas}
+          onCambiar={(garantia) => onCambiar('garantiasAceptadas', alternarGarantia(datos.garantiasAceptadas, garantia))}
+          error={errores.garantiasAceptadas}
+        />
+        <div className="sm:w-1/2 sm:pr-2">
+          <Input
+            label="Contrato mínimo (meses)"
+            opcional
+            type="number"
+            inputMode="numeric"
+            min="1"
+            step="1"
+            placeholder="Ej: 12"
+            {...campo('contratoMinimoMeses')}
+          />
+        </div>
       </Seccion>
     </>
   )

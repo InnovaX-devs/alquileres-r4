@@ -13,6 +13,7 @@ import { Aviso, Button } from '../components/ui'
 import { MapaZona } from '../components/mapa'
 import { tieneUbicacion } from '../utils/mapa'
 import { formatearDisponibilidad } from '../utils/disponibilidad'
+import { etiquetasAlojamiento } from '../utils/alojamiento'
 import {
   formatearHabitaciones,
   formatearImpuestos,
@@ -60,6 +61,12 @@ function Cargando() {
 
 function Caracteristica({ children }) {
   return <li className="rounded-xl bg-white px-4 py-3 text-[15px] font-bold text-gray-800">{children}</li>
+}
+
+function Etiqueta({ children }) {
+  return (
+    <li className="rounded-full border border-rio-200 bg-rio-50 px-3.5 py-1.5 text-sm font-bold text-rio-800">{children}</li>
+  )
 }
 
 function Bloque({ titulo, children }) {
@@ -158,6 +165,8 @@ export default function PropiedadDetalle() {
     formatearImpuestos(incluyeImpuestos),
     formatearPlazoActualizacion(plazoActualizacionMeses),
   ].filter(Boolean)
+  // Tipo, amoblado, servicios, garantías y contrato mínimo (#148)
+  const alojamiento = etiquetasAlojamiento(propiedad)
 
   return (
     <article>
@@ -238,6 +247,14 @@ export default function PropiedadDetalle() {
             <ul className="flex flex-wrap gap-2" aria-label="Características">
               {caracteristicas.map((c) => (
                 <Caracteristica key={c}>{c}</Caracteristica>
+              ))}
+            </ul>
+          )}
+
+          {alojamiento.length > 0 && (
+            <ul className={`flex flex-wrap gap-2 ${caracteristicas.length > 0 ? 'mt-4' : ''}`} aria-label="Alojamiento">
+              {alojamiento.map((etiqueta) => (
+                <Etiqueta key={etiqueta}>{etiqueta}</Etiqueta>
               ))}
             </ul>
           )}
