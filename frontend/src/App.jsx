@@ -15,6 +15,7 @@ import VisitasRecibidas from './pages/VisitasRecibidas'
 import CrearAlerta from './pages/CrearAlerta'
 import MisAlertas from './pages/MisAlertas'
 import Comparar from './pages/Comparar'
+import ConfirmarEmail from './pages/ConfirmarEmail'
 import NotFound from './pages/NotFound'
 
 export default function App() {
@@ -27,6 +28,8 @@ export default function App() {
         <Route path="/comparar" element={<Comparar />} />
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Register />} />
+        {/* Enlace del email de confirmación (#108): pública, puede abrirse sin sesión */}
+        <Route path="/confirmar-email" element={<ConfirmarEmail />} />
 
         {/* Protegidas */}
         <Route element={<ProtectedRoute />}>

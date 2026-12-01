@@ -51,7 +51,7 @@ export default function Login() {
     <PantallaAcceso titulo="Ingresar">
       {estado.registrado && (
         <Aviso tipo="exito" className="mb-4">
-          Cuenta creada. Ya podés ingresar.
+          Cuenta creada. Ya podés ingresar. Te mandamos un email para que confirmes tu cuenta.
         </Aviso>
       )}
       {estado.sesionExpirada && (

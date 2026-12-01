@@ -46,13 +46,17 @@ class PropiedadServiceContactoTest {
         when(propiedadRepository.findById(10L)).thenReturn(Optional.of(propiedad));
     }
 
+    /** verificado = email confirmado y perfil completo (issue #108). */
     private Usuario usuario(Long id, String email, String nombre, String telefono, boolean verificado) {
         Usuario u = new Usuario();
         u.setId(id);
         u.setEmail(email);
         u.setNombre(nombre);
         u.setTelefono(telefono);
-        u.setVerificado(verificado);
+        if (verificado) {
+            u.setDocumento("30111222");
+            u.setEmailVerificado(true);
+        }
         return u;
     }
 
@@ -76,6 +80,25 @@ class PropiedadServiceContactoTest {
     @Test
     void usuarioNoVerificadoNoVeContacto() {
         Usuario visitante = usuario(2L, "visitante@test.com", "Vale", null, false);
+        when(usuarioRepository.findByEmail("visitante@test.com")).thenReturn(Optional.of(visitante));
+
+        assertNull(service.getDetalle(10L, "visitante@test.com").getContacto());
+    }
+
+    @Test
+    void perfilCompletoSinEmailConfirmadoNoVeContacto() {
+        // Issue #108: completar el perfil ya no alcanza
+        Usuario visitante = usuario(2L, "visitante@test.com", "Vale", "3584333333", false);
+        visitante.setDocumento("30111222");
+        when(usuarioRepository.findByEmail("visitante@test.com")).thenReturn(Optional.of(visitante));
+
+        assertNull(service.getDetalle(10L, "visitante@test.com").getContacto());
+    }
+
+    @Test
+    void emailConfirmadoSinPerfilCompletoNoVeContacto() {
+        Usuario visitante = usuario(2L, "visitante@test.com", "Vale", "3584333333", false);
+        visitante.setEmailVerificado(true);
         when(usuarioRepository.findByEmail("visitante@test.com")).thenReturn(Optional.of(visitante));
 
         assertNull(service.getDetalle(10L, "visitante@test.com").getContacto());

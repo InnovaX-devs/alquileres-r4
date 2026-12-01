@@ -43,7 +43,8 @@ const ICONO_TELEFONO =
 
 /**
  * Sección de contacto del detalle (#75). El backend solo manda `contacto` a usuarios
- * con sesión y perfil verificado; si llega null, se explica qué le falta al usuario.
+ * con sesión y verificados (email confirmado y perfil completo, #108); si llega null, se explica
+ * qué le falta al usuario.
  *
  * Si publica una inmobiliaria, se la puede guardar en favoritos (#83).
  *
@@ -105,6 +106,19 @@ export default function ContactoPublicador({ contacto }) {
     return (
       <Caja>
         <Spinner etiqueta="Cargando" className="text-rio-600" />
+      </Caja>
+    )
+  }
+
+  // Falta confirmar el email (#108): el reenvío está en el perfil
+  if (!usuario.verificado && !usuario.emailVerificado) {
+    return (
+      <Caja>
+        <Aviso
+          texto="Para ver el contacto tenés que confirmar tu email con el enlace que te mandamos al registrarte."
+          accion="Ir a mi perfil"
+          to="/perfil"
+        />
       </Caja>
     )
   }
