@@ -141,7 +141,7 @@ export default function MisPropiedades() {
         {propiedades.map((propiedad) => (
           <li key={propiedad.id} className="flex flex-col">
             <div className="flex-1">
-              <TarjetaPropiedad propiedad={propiedad} conFavorito={false} />
+              <TarjetaPropiedad propiedad={propiedad} conFavorito={false} conComparar={false} />
             </div>
             <Acciones
               propiedad={propiedad}

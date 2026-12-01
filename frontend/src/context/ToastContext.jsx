@@ -92,7 +92,8 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={valor}>
       {children}
       {/* Cada notificación es su propia región viva: role="alert" (errores) o role="status" */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center p-4 sm:justify-end">
+      {/* --espacio-barra-inferior: la barra de comparar (#152) la define mientras se ve, para no taparla */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center p-4 pb-[calc(1rem+var(--espacio-barra-inferior,0px))] sm:justify-end">
         <div className="flex w-full max-w-sm flex-col gap-2">
           {toasts.map((toast) => (
             <ToastConCierre key={toast.id} toast={toast} onCerrar={cerrar} />

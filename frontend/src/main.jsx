@@ -8,6 +8,7 @@ import './index.css'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext'
 import { FavoritosProvider } from './context/FavoritosContext'
+import { CompararProvider } from './context/CompararContext'
 import { ToastProvider } from './context/ToastContext'
 
 createRoot(document.getElementById('root')).render(
@@ -16,7 +17,9 @@ createRoot(document.getElementById('root')).render(
       <ToastProvider>
         <AuthProvider>
           <FavoritosProvider>
-            <App />
+            <CompararProvider>
+              <App />
+            </CompararProvider>
           </FavoritosProvider>
         </AuthProvider>
       </ToastProvider>
