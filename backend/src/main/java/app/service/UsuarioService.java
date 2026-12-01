@@ -38,18 +38,8 @@ public class UsuarioService {
             usuario.setDescripcionPerfil(request.getDescripcionPerfil());
         }
 
-        usuario.setVerificado(perfilEstaCompleto(usuario));
-
+        // Completar el perfil ya no verifica por sí solo: además tiene que haber confirmado el email
+        // (Usuario#isVerificado, issue #108).
         return usuarioRepository.save(usuario);
-    }
-
-    private boolean perfilEstaCompleto(Usuario usuario) {
-        return notBlank(usuario.getNombre())
-                && notBlank(usuario.getTelefono())
-                && notBlank(usuario.getDocumento());
-    }
-
-    private boolean notBlank(String valor) {
-        return valor != null && !valor.isBlank();
     }
 }

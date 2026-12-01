@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import FormularioPerfil from '../components/FormularioPerfil'
+import BotonReenviarConfirmacion from '../components/BotonReenviarConfirmacion'
 import { ErrorConReintento } from '../components/EstadoCarga'
 import { Aviso, Button, Card, CargandoPagina } from '../components/ui'
 import { datosFaltantesParaVerificar, unirConY } from '../utils/perfil'
@@ -15,7 +16,7 @@ const CAMPOS = [
   { clave: 'descripcionPerfil', label: 'Descripción' },
 ]
 
-// El backend marca el perfil como verificado solo cuando tiene nombre, teléfono y documento (#71)
+// Verificado = email confirmado (#108) y perfil completo: nombre, teléfono y documento (#71)
 function EstadoVerificacion({ usuario, editando, onCompletar }) {
   if (usuario.verificado) {
     return (
@@ -27,13 +28,38 @@ function EstadoVerificacion({ usuario, editando, onCompletar }) {
           </>
         }
       >
-        Tu perfil tiene todos los datos necesarios. Ya podés ver el contacto de quienes publican.
+        Confirmaste tu email y tu perfil tiene todos los datos necesarios. Ya podés ver el contacto de quienes
+        publican.
       </Aviso>
     )
   }
 
   const faltantes = datosFaltantesParaVerificar(usuario)
 
+  return (
+    <div className="space-y-4">
+      {!usuario.emailVerificado && (
+        <Aviso
+          tipo="advertencia"
+          titulo={
+            <>
+              <span aria-hidden="true">!</span> Falta confirmar tu email
+            </>
+          }
+        >
+          <p>
+            Cuando te registraste te mandamos un enlace a <strong>{usuario.email}</strong>. Si no lo encontrás o ya
+            venció (dura 24 horas), pedí otro.
+          </p>
+          <BotonReenviarConfirmacion email={usuario.email} className="mt-3" />
+        </Aviso>
+      )}
+      {faltantes.length > 0 && <PerfilIncompleto faltantes={faltantes} editando={editando} onCompletar={onCompletar} />}
+    </div>
+  )
+}
+
+function PerfilIncompleto({ faltantes, editando, onCompletar }) {
   return (
     <Aviso
       tipo="advertencia"
@@ -44,15 +70,8 @@ function EstadoVerificacion({ usuario, editando, onCompletar }) {
       }
     >
       <p>
-        {faltantes.length > 0 ? (
-          <>
-            Para verificar tu perfil te falta completar: <strong>{unirConY(faltantes)}</strong>.
-          </>
-        ) : (
-          // Tiene todo pero el flag quedó en false (el backend lo recalcula al guardar el perfil)
-          'Tus datos están completos. Guardá tu perfil para que se verifique.'
-        )}{' '}
-        Mientras tanto no vas a poder ver el contacto de quienes publican.
+        Para verificar tu perfil te falta completar: <strong>{unirConY(faltantes)}</strong>. Mientras tanto no vas a
+        poder ver el contacto de quienes publican.
       </p>
       {!editando && (
         <Button variante="advertencia" tamanio="sm" onClick={onCompletar} className="mt-3">
@@ -109,11 +128,12 @@ export default function Perfil() {
     const actualizado = await actualizarPerfil(cambios)
     setEditando(false)
     setError(null)
-    toast.exito(
-      !estabaVerificado && actualizado.verificado
-        ? 'Perfil actualizado. ¡Tu perfil quedó verificado!'
-        : 'Perfil actualizado.',
-    )
+    let mensaje = 'Perfil actualizado.'
+    if (!estabaVerificado && actualizado.verificado) mensaje = 'Perfil actualizado. ¡Tu perfil quedó verificado!'
+    else if (actualizado.perfilCompleto && !actualizado.emailVerificado) {
+      mensaje = 'Perfil actualizado. Para verificarlo falta que confirmes tu email.'
+    }
+    toast.exito(mensaje)
   }
 
   // Sin datos todavía (por ejemplo, el backend no respondió al cargar la sesión)

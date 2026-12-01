@@ -18,17 +18,20 @@ import org.slf4j.LoggerFactory;
 @Service
 public class AuthService {
 
-    private static final Logger log = LoggerFactory.getLogger(AlertaService.class);
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final ConfirmacionEmailService confirmacionEmailService;
 
     public AuthService(UsuarioRepository usuarioRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtUtil jwtUtil) {
+                       JwtUtil jwtUtil,
+                       ConfirmacionEmailService confirmacionEmailService) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
+        this.confirmacionEmailService = confirmacionEmailService;
     }
 
     public void register(RegisterRequest request) {
@@ -41,12 +44,17 @@ public class AuthService {
         usuario.setEmail(request.getEmail());
         usuario.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         usuario.setRol(Rol.USER);
-        usuario.setVerificado(false);
-
-        usuarioRepository.save(usuario);
+        usuario.setEmailVerificado(false); // queda sin verificar hasta confirmar el email (issue #108)
 
         Usuario guardado = usuarioRepository.save(usuario);
         log.info("Usuario registrado: id={}", guardado.getId());
+
+        // Si el email no sale, el registro igual queda hecho: puede pedir el reenvío desde su perfil
+        try {
+            confirmacionEmailService.enviarConfirmacion(guardado);
+        } catch (Exception e) {
+            log.error("No se pudo enviar el email de confirmación al registrarse: usuarioId={}", guardado.getId(), e);
+        }
     }
 
     public AuthResponse login(LoginRequest request) {

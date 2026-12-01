@@ -24,8 +24,19 @@ public class Usuario {
     @Column(nullable = false)
     private Rol rol;
 
+    /**
+     * Copia en la base de isVerificado(), para consultas. Se recalcula antes de cada guardado; en el
+     * código usar siempre isVerificado() (issue #108).
+     */
     @Column(nullable = false)
     private boolean verificado = false;
+
+    /**
+     * Confirmó su email con el enlace que se le mandó al registrarse (issue #108).
+     * Los usuarios registrados antes de esto quedan en false: tienen que pedir el reenvío desde su perfil.
+     */
+    @Column(columnDefinition = "boolean default false")
+    private boolean emailVerificado = false;
 
     private String telefono;
 
@@ -40,6 +51,12 @@ public class Usuario {
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
+        this.verificado = isVerificado();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.verificado = isVerificado();
     }
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -65,8 +82,23 @@ public class Usuario {
     public Rol getRol() { return rol; }
     public void setRol(Rol rol) { this.rol = rol; }
 
-    public boolean isVerificado() { return verificado; }
-    public void setVerificado(boolean verificado) { this.verificado = verificado; }
+    /**
+     * Verificado = email confirmado y perfil completo (issue #108). Es lo que habilita ver los datos de
+     * contacto de los publicadores. Completar el perfil solo ya no alcanza.
+     */
+    public boolean isVerificado() { return emailVerificado && isPerfilCompleto(); }
+
+    /** Tiene nombre, teléfono y documento (issue #71). */
+    public boolean isPerfilCompleto() {
+        return tieneTexto(nombre) && tieneTexto(telefono) && tieneTexto(documento);
+    }
+
+    private static boolean tieneTexto(String valor) {
+        return valor != null && !valor.isBlank();
+    }
+
+    public boolean isEmailVerificado() { return emailVerificado; }
+    public void setEmailVerificado(boolean emailVerificado) { this.emailVerificado = emailVerificado; }
 
     public String getTelefono() { return telefono; }
     public void setTelefono(String telefono) { this.telefono = telefono; }

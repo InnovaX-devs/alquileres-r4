@@ -46,6 +46,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Públicos: solo los métodos de lectura / login / registro
                 .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register").permitAll()
+                // Confirmar el email con el enlace que llega por correo: no hace falta estar logueado (issue #108).
+                // El reenvío (/auth/reenviar-confirmacion) sí pide token: cae en anyRequest().authenticated()
+                .requestMatchers(HttpMethod.POST, "/auth/confirmar-email").permitAll()
                 // /propiedades/mias va antes que /{id}: si no, ese patrón la volvería pública (issue #55)
                 .requestMatchers(HttpMethod.GET, "/propiedades/mias").authenticated()
                 .requestMatchers(HttpMethod.GET, "/propiedades", "/propiedades/{id}").permitAll()

@@ -1,8 +1,8 @@
 // Reglas del perfil de usuario compartidas por la pantalla de perfil y su formulario (#71).
 
 /**
- * Datos que tienen que estar completos para que el perfil quede verificado.
- * Copia la regla del backend: UsuarioService.perfilEstaCompleto() (nombre, teléfono y documento).
+ * Datos que tienen que estar completos para que el perfil quede verificado (además de confirmar el
+ * email, #108). Copia la regla del backend: Usuario.isPerfilCompleto() (nombre, teléfono y documento).
  * Si cambia allá, hay que cambiarla acá.
  */
 export const CAMPOS_PARA_VERIFICAR = [

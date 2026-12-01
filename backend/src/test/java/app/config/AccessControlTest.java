@@ -6,6 +6,7 @@ import app.model.Usuario;
 import app.service.AlertaService;
 import app.service.AuthService;
 import app.service.CompartirPropiedadService;
+import app.service.ConfirmacionEmailService;
 import app.service.FavoritoService;
 import app.service.GestionPropiedadService;
 import app.service.ImagenPropiedadService;
@@ -65,6 +66,7 @@ class AccessControlTest {
     @MockBean AlertaService alertaService;
     @MockBean AuthService authService;
     @MockBean CompartirPropiedadService compartirPropiedadService;
+    @MockBean ConfirmacionEmailService confirmacionEmailService;
     @MockBean FavoritoService favoritoService;
     @MockBean GeocodificacionService geocodificacionService;
     @MockBean GestionPropiedadService gestionPropiedadService;
@@ -108,7 +110,8 @@ class AccessControlTest {
             "GET,/propiedades/1",
             "GET,/compartir/propiedades/1",
             "POST,/auth/login",
-            "POST,/auth/register"
+            "POST,/auth/register",
+            "POST,/auth/confirmar-email"
     })
     void publicosNoRequierenToken(String metodo, String path) throws Exception {
         int status = statusTrasSeguridad(req(metodo, path));
@@ -156,7 +159,8 @@ class AccessControlTest {
             "GET,/alertas",
             "PATCH,/alertas/1",
             "DELETE,/alertas/1",
-            "POST,/fuentes-externas/1/importar"
+            "POST,/fuentes-externas/1/importar",
+            "POST,/auth/reenviar-confirmacion"
     })
     void privadosSinTokenDan401(String metodo, String path) throws Exception {
         mockMvc.perform(req(metodo, path))
@@ -258,6 +262,8 @@ class AccessControlTest {
                 .andExpect(jsonPath("$.data.nombre").value("Ana"))
                 .andExpect(jsonPath("$.data.email").value("user@test.com"))
                 .andExpect(jsonPath("$.data.verificado").value(false))
+                .andExpect(jsonPath("$.data.emailVerificado").value(false))
+                .andExpect(jsonPath("$.data.perfilCompleto").value(false))
                 .andExpect(jsonPath("$.data.rol").value("USER"))
                 .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
     }

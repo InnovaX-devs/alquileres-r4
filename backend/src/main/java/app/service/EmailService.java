@@ -119,4 +119,19 @@ public class EmailService {
 
         enviarEmail(emailUsuario, asunto, cuerpo);
     }
+
+    /** Enlace para confirmar el email al registrarse o al pedir el reenvío (issue #108). Vence a las 24 h. */
+    public void enviarConfirmacionEmail(String email, String nombre, String enlace) {
+        String asunto = "Confirmá tu email - Alquileres R4";
+
+        String cuerpo = "Hola " + (nombre != null ? nombre : "") + ",\n\n"
+                + "Para terminar de crear tu cuenta, confirmá tu email entrando a este enlace:\n\n"
+                + enlace + "\n\n"
+                + "El enlace vence en 24 horas. Si venció, podés pedir otro desde tu perfil.\n\n"
+                + "Si no te registraste en Alquileres R4, ignorá este email.\n\n"
+                + "Saludos,\n"
+                + "Equipo Alquileres R4";
+
+        enviarEmail(email, asunto, cuerpo);
+    }
 }
