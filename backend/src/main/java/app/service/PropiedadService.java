@@ -5,11 +5,14 @@ import app.controller.dto.PropiedadDetalleResponse;
 import app.controller.dto.PropiedadRequest;
 import app.model.EstadoPropiedad;
 import app.model.Fuente;
+import app.model.Garantia;
 import app.model.Moneda;
 import app.model.Propiedad;
+import app.model.TipoAlojamiento;
 import app.model.Usuario;
 import app.repository.PropiedadRepository;
 import app.repository.UsuarioRepository;
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -19,7 +22,10 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -135,6 +141,14 @@ public class PropiedadService {
         return listar(precioMin, precioMax, moneda, habitacionesMin, calle, null);
     }
 
+    /** Listado con los filtros anteriores al #147. */
+    @Transactional(readOnly = true)
+    public List<PropiedadDetalleResponse> listar(BigDecimal precioMin, BigDecimal precioMax, Moneda moneda,
+                                                 Integer habitacionesMin, String calle,
+                                                 LocalDate disponibleAntesDe) {
+        return listar(FiltrosPropiedad.basicos(precioMin, precioMax, moneda, habitacionesMin, calle, disponibleAntesDe));
+    }
+
     /**
      * Listado público con filtros opcionales (issue #58). Los filtros que vienen null o vacíos se ignoran
      * y los que vienen informados se combinan con AND. Solo incluye las propiedades disponibles:
@@ -143,30 +157,36 @@ public class PropiedadService {
      * {@code disponibleAntesDe} (issue #154) deja las que se pueden ocupar hasta esa fecha inclusive:
      * las que no tienen fecha (disponibles ya) y las que la tienen igual o anterior. "Disponible ahora"
      * es pasar la fecha de hoy.
+     *
+     * Datos para estudiantes (issue #147): {@code tiposAlojamiento} deja las de cualquiera de esos tipos;
+     * {@code garantias} las que aceptan al menos una de esas garantías; {@code amoblado} y
+     * {@code serviciosIncluidos} filtran por el valor pedido. Las que no tienen el dato cargado
+     * (publicadas antes) no entran cuando se filtra por ese dato.
      */
     @Transactional(readOnly = true)
-    public List<PropiedadDetalleResponse> listar(BigDecimal precioMin, BigDecimal precioMax, Moneda moneda,
-                                                 Integer habitacionesMin, String calle,
-                                                 LocalDate disponibleAntesDe) {
-        if (precioMin != null && precioMax != null && precioMin.compareTo(precioMax) > 0) {
+    public List<PropiedadDetalleResponse> listar(FiltrosPropiedad filtros) {
+        if (filtros == null) {
+            filtros = FiltrosPropiedad.ninguno();
+        }
+        if (filtros.precioMin() != null && filtros.precioMax() != null
+                && filtros.precioMin().compareTo(filtros.precioMax()) > 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El precio mínimo no puede ser mayor al precio máximo");
         }
 
-        String calleFiltro = calle != null && !calle.isBlank() ? calle.trim() : null;
-
         // Las alquiladas no se listan (siguen accesibles en el detalle, por ejemplo desde favoritos)
-        List<Propiedad> propiedades = propiedadRepository.findAll(
-                filtros(precioMin, precioMax, moneda, habitacionesMin, calleFiltro, disponibleAntesDe));
+        List<Propiedad> propiedades = propiedadRepository.findAll(especificacion(filtros));
 
         return propiedades.stream()
                 .map(propiedad -> PropiedadDetalleResponse.from(propiedad, null))
                 .toList();
     }
 
-    private Specification<Propiedad> filtros(BigDecimal precioMin, BigDecimal precioMax, Moneda moneda,
-                                             Integer habitacionesMin, String calle,
-                                             LocalDate disponibleAntesDe) {
+    private Specification<Propiedad> especificacion(FiltrosPropiedad f) {
+        String calle = f.calle() != null && !f.calle().isBlank() ? f.calle().trim() : null;
+        Set<TipoAlojamiento> tipos = sinNulos(f.tiposAlojamiento());
+        Set<Garantia> garantias = sinNulos(f.garantias());
+
         return (root, query, cb) -> {
             List<Predicate> predicados = new ArrayList<>();
 
@@ -174,28 +194,55 @@ public class PropiedadService {
             predicados.add(cb.or(cb.isNull(root.get("estado")),
                     cb.equal(root.get("estado"), EstadoPropiedad.DISPONIBLE)));
 
-            if (precioMin != null) {
-                predicados.add(cb.greaterThanOrEqualTo(root.get("precio"), precioMin));
+            if (f.precioMin() != null) {
+                predicados.add(cb.greaterThanOrEqualTo(root.get("precio"), f.precioMin()));
             }
-            if (precioMax != null) {
-                predicados.add(cb.lessThanOrEqualTo(root.get("precio"), precioMax));
+            if (f.precioMax() != null) {
+                predicados.add(cb.lessThanOrEqualTo(root.get("precio"), f.precioMax()));
             }
-            if (moneda != null) {
-                predicados.add(cb.equal(root.get("moneda"), moneda));
+            if (f.moneda() != null) {
+                predicados.add(cb.equal(root.get("moneda"), f.moneda()));
             }
-            if (habitacionesMin != null) {
-                predicados.add(cb.greaterThanOrEqualTo(root.get("habitaciones"), habitacionesMin));
+            if (f.habitacionesMin() != null) {
+                predicados.add(cb.greaterThanOrEqualTo(root.get("habitaciones"), f.habitacionesMin()));
             }
             if (calle != null) {
                 predicados.add(cb.like(cb.lower(root.get("calle")), "%" + calle.toLowerCase() + "%"));
             }
-            if (disponibleAntesDe != null) {
+            if (f.disponibleAntesDe() != null) {
                 // Sin fecha cuenta como disponible ya
                 predicados.add(cb.or(cb.isNull(root.get("disponibleDesde")),
-                        cb.lessThanOrEqualTo(root.get("disponibleDesde"), disponibleAntesDe)));
+                        cb.lessThanOrEqualTo(root.get("disponibleDesde"), f.disponibleAntesDe())));
+            }
+
+            // ── Datos para estudiantes (issue #147) ──
+            if (!tipos.isEmpty()) {
+                predicados.add(root.get("tipoAlojamiento").in(tipos));
+            }
+            if (f.amoblado() != null) {
+                predicados.add(cb.equal(root.get("amoblado"), f.amoblado()));
+            }
+            if (f.serviciosIncluidos() != null) {
+                predicados.add(cb.equal(root.get("serviciosIncluidos"), f.serviciosIncluidos()));
+            }
+            if (!garantias.isEmpty()) {
+                // Acepta al menos una de las pedidas. El join repite la propiedad por cada garantía que
+                // coincide, por eso el distinct.
+                Join<Propiedad, Garantia> garantia = root.join("garantiasAceptadas");
+                predicados.add(garantia.in(garantias));
+                query.distinct(true);
             }
 
             return cb.and(predicados.toArray(new Predicate[0]));
         };
+    }
+
+    private static <T> Set<T> sinNulos(Collection<T> valores) {
+        if (valores == null) return Set.of();
+        Set<T> resultado = new HashSet<>();
+        for (T valor : valores) {
+            if (valor != null) resultado.add(valor);
+        }
+        return resultado;
     }
 }

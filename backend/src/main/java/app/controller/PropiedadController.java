@@ -3,8 +3,11 @@ package app.controller;
 import app.controller.dto.ApiResponse;
 import app.controller.dto.PropiedadDetalleResponse;
 import app.controller.dto.PropiedadRequest;
+import app.model.Garantia;
 import app.model.Moneda;
 import app.model.Propiedad;
+import app.model.TipoAlojamiento;
+import app.service.FiltrosPropiedad;
 import app.service.PropiedadService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -14,7 +17,9 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.security.Principal;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/propiedades")
@@ -49,7 +54,11 @@ public class PropiedadController {
         return ApiResponse.ok("Propiedad obtenida", response);
     }
 
-    /** Listado público; todos los filtros son opcionales y combinables (issue #58). */
+    /**
+     * Listado público; todos los filtros son opcionales y combinables (issue #58).
+     * {@code tipoAlojamiento} y {@code garantia} aceptan uno o varios valores, separados por coma
+     * ({@code ?garantia=RECIBO_SUELDO,SEGURO_CAUCION}) o repitiendo el parámetro (issue #147).
+     */
     @GetMapping
     public ResponseEntity<ApiResponse<List<PropiedadDetalleResponse>>> listar(
             @RequestParam(required = false) BigDecimal precioMin,
@@ -57,9 +66,23 @@ public class PropiedadController {
             @RequestParam(required = false) Moneda moneda,
             @RequestParam(required = false) Integer habitacionesMin,
             @RequestParam(required = false) String calle,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate disponibleAntesDe
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate disponibleAntesDe,
+            @RequestParam(required = false) List<TipoAlojamiento> tipoAlojamiento,
+            @RequestParam(required = false) Boolean amoblado,
+            @RequestParam(required = false) Boolean serviciosIncluidos,
+            @RequestParam(required = false) List<Garantia> garantia
     ) {
-        return ApiResponse.ok("Propiedades obtenidas",
-                propiedadService.listar(precioMin, precioMax, moneda, habitacionesMin, calle, disponibleAntesDe));
+        FiltrosPropiedad filtros = new FiltrosPropiedad(precioMin, precioMax, moneda, habitacionesMin, calle,
+                disponibleAntesDe, aSet(tipoAlojamiento, TipoAlojamiento.class), amoblado, serviciosIncluidos,
+                aSet(garantia, Garantia.class));
+        return ApiResponse.ok("Propiedades obtenidas", propiedadService.listar(filtros));
+    }
+
+    /** null si no vino el parámetro; si no, los valores sin repetir (y sin vacíos, p. ej. "?garantia=A,"). */
+    private static <E extends Enum<E>> Set<E> aSet(List<E> valores, Class<E> tipo) {
+        if (valores == null) return null;
+        EnumSet<E> set = EnumSet.noneOf(tipo);
+        valores.stream().filter(v -> v != null).forEach(set::add);
+        return set.isEmpty() ? null : set;
     }
 }

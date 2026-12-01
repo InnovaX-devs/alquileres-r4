@@ -3,6 +3,7 @@ package app.controller;
 import app.controller.dto.PropiedadRequest;
 import app.exception.GlobalExceptionHandler;
 import app.model.Propiedad;
+import app.service.FiltrosPropiedad;
 import app.service.PropiedadService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,21 +45,22 @@ class PropiedadDisponibilidadControllerTest {
 
     @Test
     void elFiltroLlegaAlServiceComoFecha() throws Exception {
-        when(propiedadService.listar(any(), any(), any(), any(), any(), any())).thenReturn(List.of());
+        when(propiedadService.listar(any(FiltrosPropiedad.class))).thenReturn(List.of());
 
         mockMvc.perform(get("/propiedades").param("disponibleAntesDe", "2026-03-10"))
                 .andExpect(status().isOk());
 
-        verify(propiedadService).listar(null, null, null, null, null, LocalDate.of(2026, 3, 10));
+        verify(propiedadService).listar(
+                FiltrosPropiedad.basicos(null, null, null, null, null, LocalDate.of(2026, 3, 10)));
     }
 
     @Test
     void sinElFiltroLlegaNull() throws Exception {
-        when(propiedadService.listar(any(), any(), any(), any(), any(), any())).thenReturn(List.of());
+        when(propiedadService.listar(any(FiltrosPropiedad.class))).thenReturn(List.of());
 
         mockMvc.perform(get("/propiedades")).andExpect(status().isOk());
 
-        verify(propiedadService).listar(null, null, null, null, null, null);
+        verify(propiedadService).listar(FiltrosPropiedad.ninguno());
     }
 
     @Test
