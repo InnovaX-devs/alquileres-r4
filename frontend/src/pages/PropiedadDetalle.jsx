@@ -14,6 +14,7 @@ import { MapaZona } from '../components/mapa'
 import { tieneUbicacion } from '../utils/mapa'
 import { formatearDisponibilidad } from '../utils/disponibilidad'
 import {
+  formatearBajaPrecio,
   formatearHabitaciones,
   formatearImpuestos,
   formatearPlazoActualizacion,
@@ -151,6 +152,7 @@ export default function PropiedadDetalle() {
   } = propiedad
   const alquilada = estado === 'ALQUILADA'
 
+  const baja = alquilada ? null : formatearBajaPrecio(propiedad)
   const ubicacion = formatearUbicacion(propiedad)
   const caracteristicas = [
     formatearHabitaciones(habitaciones),
@@ -203,6 +205,12 @@ export default function PropiedadDetalle() {
                 <p className="font-display text-[2.5rem] leading-none font-extrabold tracking-[-0.03em] text-gray-900 tabular-nums">
                   {formatearPrecio(precio, moneda)}
                 </p>
+                {/* Bajó de precio en los últimos 7 días (#153) */}
+                {baja && (
+                  <p className="mt-2 w-fit rounded-md bg-rio-100 px-2 py-0.5 text-sm font-bold text-rio-800 tabular-nums">
+                    {baja}
+                  </p>
+                )}
                 <p className="mt-2 font-display text-[15px] text-gray-600 tabular-nums">
                   por mes
                   {expensas > 0 && `, + ${formatearPrecio(expensas, moneda)} de expensas`}
