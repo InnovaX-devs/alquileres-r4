@@ -18,6 +18,7 @@ public class PropiedadFavoritaResponse {
     private BigDecimal precio;
     private BigDecimal expensas;
     private Moneda moneda;
+    private BajaPrecioResponse bajaPrecio; // null si no bajó en los últimos 7 días
     private String calle;
     private String altura;
     private Integer habitaciones;
@@ -36,6 +37,7 @@ public class PropiedadFavoritaResponse {
         dto.precio = propiedad.getPrecio();
         dto.expensas = propiedad.getExpensas();
         dto.moneda = propiedad.getMoneda();
+        dto.bajaPrecio = BajaPrecioResponse.from(propiedad);
         dto.calle = propiedad.getCalle();
         dto.altura = propiedad.getAltura();
         dto.habitaciones = propiedad.getHabitaciones();
@@ -57,6 +59,7 @@ public class PropiedadFavoritaResponse {
     public BigDecimal getPrecio() { return precio; }
     public BigDecimal getExpensas() { return expensas; }
     public Moneda getMoneda() { return moneda; }
+    public BajaPrecioResponse getBajaPrecio() { return bajaPrecio; }
     public String getCalle() { return calle; }
     public String getAltura() { return altura; }
     public Integer getHabitaciones() { return habitaciones; }

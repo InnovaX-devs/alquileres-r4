@@ -15,6 +15,12 @@ export function formatearPrecio(precio, moneda) {
   return `${simbolo} ${(Number.isInteger(numero) ? enteroAR : decimalAR).format(numero)}`.trim()
 }
 
+/** Baja de precio reciente (#153): "Bajó $ 20.000" · sin baja (o ya pasaron los 7 días) → null */
+export function formatearBajaPrecio({ bajaPrecio, moneda }) {
+  if (!(bajaPrecio?.monto > 0)) return null
+  return `Bajó ${formatearPrecio(bajaPrecio.monto, moneda)}`
+}
+
 /** "Av. Corrientes 1234, piso 5B" · sin calle → "Ubicación no informada" */
 export function formatearUbicacion({ calle, altura, piso }) {
   const direccion = [calle, altura].map((parte) => parte?.trim()).filter(Boolean).join(' ')

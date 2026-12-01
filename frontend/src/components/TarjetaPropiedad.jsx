@@ -4,7 +4,7 @@ import BotonCompartir from './BotonCompartir'
 import BotonComparar from './BotonComparar'
 import BotonFavorito from './BotonFavorito'
 import { disponibleYa, formatearDisponibilidad } from '../utils/disponibilidad'
-import { formatearHabitaciones, formatearPrecio, formatearUbicacion } from '../utils/propiedad'
+import { formatearBajaPrecio, formatearHabitaciones, formatearPrecio, formatearUbicacion } from '../utils/propiedad'
 
 // Fondo de la foto mientras carga o si no hay: alterna coral, verde agua y arena
 const TONOS_FOTO = ['bg-sol-200', 'bg-rio-100', 'bg-gray-200']
@@ -58,6 +58,7 @@ export default function TarjetaPropiedad({ propiedad, conFavorito = true, conCom
   const foto = imagenes?.[0]
   const [fotoRota, setFotoRota] = useState(false)
 
+  const baja = alquilada ? null : formatearBajaPrecio(propiedad)
   const ubicacion = formatearUbicacion(propiedad)
   const detalle = [formatearHabitaciones(habitaciones), metrosCuadrados && `${metrosCuadrados} m²`]
     .filter(Boolean)
@@ -108,6 +109,11 @@ export default function TarjetaPropiedad({ propiedad, conFavorito = true, conCom
           )}
           {expensas === 0 && <span className="font-sans text-[15px] font-normal tracking-normal text-gray-600">sin expensas</span>}
         </p>
+
+        {/* Bajó de precio en los últimos 7 días (#153) */}
+        {baja && (
+          <p className="mt-1.5 w-fit rounded-md bg-rio-100 px-2 py-0.5 text-sm font-bold text-rio-800 tabular-nums">{baja}</p>
+        )}
 
         <div className="mt-1.5 line-clamp-2 text-base text-gray-900">
           {titulo && (

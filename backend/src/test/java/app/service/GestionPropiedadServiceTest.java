@@ -58,7 +58,7 @@ class GestionPropiedadServiceTest {
         visitaRepository = mock(SolicitudVisitaRepository.class);
         almacenamiento = mock(AlmacenamientoImagenes.class);
         service = new GestionPropiedadService(propiedadRepository, usuarioRepository, favoritoRepository,
-                visitaRepository, almacenamiento);
+                visitaRepository, almacenamiento, mock(AvisoBajaPrecioService.class));
 
         publicador = usuario(1L, "pub@test.com");
 

@@ -4,6 +4,7 @@ import app.controller.dto.PropiedadDetalleResponse;
 import app.controller.dto.PropiedadRequest;
 import app.model.EstadoPropiedad;
 import app.model.ImagenPropiedad;
+import app.model.Moneda;
 import app.model.Propiedad;
 import app.model.Usuario;
 import app.repository.FavoritoPropiedadRepository;
@@ -20,6 +21,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
 
@@ -40,17 +42,20 @@ public class GestionPropiedadService {
     private final FavoritoPropiedadRepository favoritoPropiedadRepository;
     private final SolicitudVisitaRepository solicitudVisitaRepository;
     private final AlmacenamientoImagenes almacenamiento;
+    private final AvisoBajaPrecioService avisoBajaPrecioService;
 
     public GestionPropiedadService(PropiedadRepository propiedadRepository,
                                    UsuarioRepository usuarioRepository,
                                    FavoritoPropiedadRepository favoritoPropiedadRepository,
                                    SolicitudVisitaRepository solicitudVisitaRepository,
-                                   AlmacenamientoImagenes almacenamiento) {
+                                   AlmacenamientoImagenes almacenamiento,
+                                   AvisoBajaPrecioService avisoBajaPrecioService) {
         this.propiedadRepository = propiedadRepository;
         this.usuarioRepository = usuarioRepository;
         this.favoritoPropiedadRepository = favoritoPropiedadRepository;
         this.solicitudVisitaRepository = solicitudVisitaRepository;
         this.almacenamiento = almacenamiento;
+        this.avisoBajaPrecioService = avisoBajaPrecioService;
     }
 
     /** Reemplaza los datos de la propiedad por los del formulario. No cambia el estado ni las fotos. */
@@ -60,9 +65,17 @@ public class GestionPropiedadService {
 
         // Se acepta la fecha que ya tenía aunque haya pasado (issue #154)
         request.validarDisponibleDesde(propiedad.getDisponibleDesde(), Propiedad.hoy());
+        BigDecimal precioAnterior = propiedad.getPrecio();
+        Moneda monedaAnterior = propiedad.getMoneda();
         request.aplicarA(propiedad);
+        boolean bajo = propiedad.registrarCambioDePrecio(precioAnterior, monedaAnterior, Propiedad.hoy());
         Propiedad guardada = propiedadRepository.save(propiedad);
         log.info("Propiedad editada: id={}", id);
+
+        // Una alquilada ya no se puede alquilar: se registra la baja pero no se avisa
+        if (bajo && !guardada.estaAlquilada()) {
+            avisarBajaDePrecio(guardada, precioAnterior);
+        }
 
         return PropiedadDetalleResponse.paraPublicador(guardada);
     }
@@ -108,6 +121,27 @@ public class GestionPropiedadService {
         log.info("Propiedad eliminada: id={}, favoritos={}, visitas={}, fotos={}", id, favoritos, visitas, fotos.size());
 
         despuesDeConfirmar(() -> fotos.forEach(this::eliminarDelAlmacenamiento));
+    }
+
+    /** Email a quienes la tienen en favoritos (issue #153), recién cuando la base confirmó el cambio. */
+    private void avisarBajaDePrecio(Propiedad propiedad, BigDecimal precioAnterior) {
+        List<AvisoBajaPrecioService.Destinatario> destinatarios = favoritoPropiedadRepository
+                .findByPropiedadId(propiedad.getId()).stream()
+                .map(favorito -> new AvisoBajaPrecioService.Destinatario(
+                        favorito.getUsuario().getEmail(), favorito.getUsuario().getNombre()))
+                .toList();
+        if (destinatarios.isEmpty()) return;
+
+        AvisoBajaPrecioService.Aviso aviso = new AvisoBajaPrecioService.Aviso(propiedad.getId(),
+                propiedad.getTitulo(), precioAnterior, propiedad.getPrecio(), propiedad.getMoneda(), destinatarios);
+        despuesDeConfirmar(() -> {
+            try {
+                avisoBajaPrecioService.avisar(aviso);
+            } catch (RuntimeException e) {
+                // El cambio ya quedó guardado: que no se pueda avisar no es un error para quien edita
+                log.error("No se pudo avisar la baja de precio: propiedadId={}", aviso.propiedadId(), e);
+            }
+        });
     }
 
     private Propiedad buscarGestionable(Long id, String emailUsuario, String accion) {

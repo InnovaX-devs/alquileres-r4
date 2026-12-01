@@ -21,6 +21,10 @@ public interface FavoritoPropiedadRepository extends JpaRepository<FavoritoPropi
     @EntityGraph(attributePaths = "propiedad")
     List<FavoritoPropiedad> findByUsuarioOrderByFechaGuardadoDesc(Usuario usuario);
 
+    /** Quiénes guardaron una propiedad, con el usuario ya cargado (issue #153). */
+    @EntityGraph(attributePaths = "usuario")
+    List<FavoritoPropiedad> findByPropiedadId(Long propiedadId);
+
     /** Al eliminar una propiedad se borra de los favoritos de todos. */
     @Transactional
     @Modifying

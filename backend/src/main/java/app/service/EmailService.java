@@ -99,4 +99,24 @@ public class EmailService {
 
         enviarEmail(emailSolicitante, asunto, cuerpo);
     }
+
+    /** Avisa que bajó de precio una propiedad guardada en favoritos (issue #153). Los precios van formateados. */
+    public void enviarBajaPrecio(String emailUsuario,
+                                 String nombreUsuario,
+                                 String tituloPropiedad,
+                                 String precioAnterior,
+                                 String precioNuevo,
+                                 String urlDetalle) {
+        String asunto = "Bajó de precio - " + tituloPropiedad;
+
+        String cuerpo = "Hola " + (nombreUsuario != null ? nombreUsuario : "") + ",\n\n"
+                + "Bajó el precio de \"" + tituloPropiedad + "\", que tenés guardada en favoritos.\n\n"
+                + "Antes: " + precioAnterior + "\n"
+                + "Ahora: " + precioNuevo + "\n\n"
+                + "Mirala acá: " + urlDetalle + "\n\n"
+                + "Saludos,\n"
+                + "Equipo Alquileres R4";
+
+        enviarEmail(emailUsuario, asunto, cuerpo);
+    }
 }
