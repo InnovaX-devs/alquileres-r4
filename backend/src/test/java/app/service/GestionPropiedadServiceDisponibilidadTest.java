@@ -40,7 +40,7 @@ class GestionPropiedadServiceDisponibilidadTest {
         UsuarioRepository usuarioRepository = mock(UsuarioRepository.class);
         service = new GestionPropiedadService(propiedadRepository, usuarioRepository,
                 mock(FavoritoPropiedadRepository.class), mock(SolicitudVisitaRepository.class),
-                mock(AlmacenamientoImagenes.class));
+                mock(AlmacenamientoImagenes.class), mock(AvisoBajaPrecioService.class));
 
         Usuario publicador = new Usuario();
         publicador.setId(1L);
