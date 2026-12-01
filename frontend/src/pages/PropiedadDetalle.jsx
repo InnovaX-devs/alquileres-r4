@@ -13,7 +13,7 @@ import { Aviso, Button } from '../components/ui'
 import { MapaZona } from '../components/mapa'
 import { tieneUbicacion } from '../utils/mapa'
 import { formatearDisponibilidad } from '../utils/disponibilidad'
-import { etiquetasAlojamiento } from '../utils/alojamiento'
+import { TEXTO_SIN_PLAZAS, esResidencia, etiquetasAlojamiento, sinPlazas } from '../utils/alojamiento'
 import {
   formatearBajaPrecio,
   formatearHabitaciones,
@@ -156,8 +156,11 @@ export default function PropiedadDetalle() {
     contacto,
     estado,
     disponibleDesde,
+    incluye,
+    reglas,
   } = propiedad
   const alquilada = estado === 'ALQUILADA'
+  const completa = !alquilada && sinPlazas(propiedad)
 
   const baja = alquilada ? null : formatearBajaPrecio(propiedad)
   const ubicacion = formatearUbicacion(propiedad)
@@ -167,7 +170,7 @@ export default function PropiedadDetalle() {
     formatearImpuestos(incluyeImpuestos),
     formatearPlazoActualizacion(plazoActualizacionMeses),
   ].filter(Boolean)
-  // Tipo, amoblado, servicios, garantías y contrato mínimo (#148)
+  // Tipo, plazas y habitaciones (#149), amoblado, servicios, garantías y contrato mínimo (#148)
   const alojamiento = etiquetasAlojamiento(propiedad)
 
   return (
@@ -191,6 +194,12 @@ export default function PropiedadDetalle() {
       {alquilada && (
         <Aviso tipo="advertencia" titulo="Esta propiedad ya fue alquilada" className="mt-4">
           La publicación queda visible como referencia, pero ya no recibe pedidos de visita.
+        </Aviso>
+      )}
+
+      {completa && (
+        <Aviso tipo="advertencia" titulo={TEXTO_SIN_PLAZAS} className="mt-4">
+          Esta residencia no tiene plazas libres en este momento.
         </Aviso>
       )}
 
@@ -230,7 +239,7 @@ export default function PropiedadDetalle() {
             </div>
             {/* Desde cuándo se puede entrar (#154) */}
             {!alquilada && (
-              <p className="mt-4 text-[15px] font-bold text-rio-700">{formatearDisponibilidad(disponibleDesde)}</p>
+              <p className="mt-4 text-[15px] font-bold text-rio-700">{completa ? TEXTO_SIN_PLAZAS : formatearDisponibilidad(disponibleDesde)}</p>
             )}
             <div className="mt-5">
               {alquilada ? (
@@ -268,6 +277,9 @@ export default function PropiedadDetalle() {
           )}
 
           {descripcion?.trim() && <Bloque titulo="Descripción">{descripcion}</Bloque>}
+          {/* Solo residencias (#149) */}
+          {esResidencia(propiedad) && incluye?.trim() && <Bloque titulo="Qué incluye">{incluye}</Bloque>}
+          {esResidencia(propiedad) && reglas?.trim() && <Bloque titulo="Reglas de convivencia">{reglas}</Bloque>}
           {requisitosIngreso?.trim() && <Bloque titulo="Requisitos para entrar">{requisitosIngreso}</Bloque>}
           {tieneUbicacion(propiedad) && (
             <section className="mt-10">

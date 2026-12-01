@@ -10,6 +10,16 @@ export const TIPOS_ALOJAMIENTO = [
   { valor: 'PENSION', label: 'Pensión' },
 ]
 
+// Datos de residencias (#149): enum TipoHabitacion del backend
+export const RESIDENCIA = 'RESIDENCIA'
+
+// `etiqueta` es como se muestra en el detalle
+export const TIPOS_HABITACION = [
+  { valor: 'INDIVIDUAL', label: 'Individuales', etiqueta: 'Habitaciones individuales' },
+  { valor: 'COMPARTIDA', label: 'Compartidas', etiqueta: 'Habitaciones compartidas' },
+  { valor: 'AMBAS', label: 'Ambas', etiqueta: 'Habitaciones individuales y compartidas' },
+]
+
 export const SIN_GARANTIA = 'SIN_GARANTIA'
 
 // `etiqueta` es como se muestra en el detalle
@@ -38,13 +48,33 @@ export function formatearContratoMinimo(meses) {
   return `Contrato mínimo ${meses} ${meses === 1 ? 'mes' : 'meses'}`
 }
 
+export const esResidencia = ({ tipoAlojamiento }) => tipoAlojamiento === RESIDENCIA
+
+export const TEXTO_SIN_PLAZAS = 'Sin plazas por ahora'
+
+/** Residencia que informó 0 plazas (#149). Si no las informó, no cuenta como completa. */
+export const sinPlazas = (propiedad) => esResidencia(propiedad) && propiedad.plazasDisponibles === 0
+
+/** 0 → "Sin plazas por ahora" · 1 → "1 plaza disponible" · 3 → "3 plazas disponibles" · sin dato → null */
+export function formatearPlazas(plazas) {
+  if (plazas === null || plazas === undefined) return null
+  if (plazas === 0) return TEXTO_SIN_PLAZAS
+  return `${plazas} ${plazas === 1 ? 'plaza disponible' : 'plazas disponibles'}`
+}
+
 /**
- * Etiquetas del detalle con lo que se haya cargado, en este orden: tipo, amoblado, servicios,
+ * Etiquetas del detalle con lo que se haya cargado, en este orden: tipo, plazas y habitaciones (residencias), amoblado, servicios,
  * garantías y contrato mínimo. Lo que no se informó no aparece.
  * Ej: ["Residencia", "Amoblado", "Servicios incluidos", "Acepta seguro de caución", "Contrato mínimo 12 meses"]
  */
-export function etiquetasAlojamiento({ tipoAlojamiento, amoblado, serviciosIncluidos, garantiasAceptadas, contratoMinimoMeses }) {
+export function etiquetasAlojamiento(propiedad) {
+  const { tipoAlojamiento, amoblado, serviciosIncluidos, garantiasAceptadas, contratoMinimoMeses } = propiedad
   const etiquetas = [labelDe(TIPOS_ALOJAMIENTO, tipoAlojamiento)?.label]
+
+  if (esResidencia(propiedad)) {
+    etiquetas.push(formatearPlazas(propiedad.plazasDisponibles))
+    etiquetas.push(labelDe(TIPOS_HABITACION, propiedad.tipoHabitacion)?.etiqueta)
+  }
 
   if (amoblado === true) etiquetas.push('Amoblado')
   if (amoblado === false) etiquetas.push('Sin amoblar')

@@ -5,7 +5,7 @@
 // errores se muestran en el campo que corresponde (ver erroresDelBackend).
 
 import { esFechaValida, hoyISO } from './disponibilidad'
-import { GARANTIAS, SIN_GARANTIA, TIPOS_ALOJAMIENTO } from './alojamiento'
+import { GARANTIAS, SIN_GARANTIA, TIPOS_ALOJAMIENTO, TIPOS_HABITACION, esResidencia } from './alojamiento'
 
 const LARGO_MAXIMO = 255 // columnas VARCHAR(255)
 const ENTERO_MAXIMO = 2_147_483_647 // Integer de Java: más grande, Jackson rechaza el cuerpo entero
@@ -53,6 +53,11 @@ export const PROPIEDAD_VACIA = {
   requisitosIngreso: '',
   // Tipo de alojamiento (#148). Todos opcionales.
   tipoAlojamiento: '', // un valor de TIPOS_ALOJAMIENTO; vacío = no informado
+  // Solo con "Residencia" (#149); con otro tipo no se muestran ni se mandan
+  plazasDisponibles: '',
+  tipoHabitacion: '', // un valor de TIPOS_HABITACION
+  incluye: '',
+  reglas: '',
   amoblado: '', // '' | 'si' | 'no'
   serviciosIncluidos: '', // '' | 'si' | 'no'
   garantiasAceptadas: [], // valores de GARANTIAS
@@ -106,6 +111,22 @@ function errorTipoAlojamiento(valor) {
   return TIPOS_ALOJAMIENTO.some((tipo) => tipo.valor === valor) ? null : 'Elegí un tipo de alojamiento'
 }
 
+/** Plazas disponibles de una residencia (#149): entero, 0 o más. */
+export function errorPlazas(valor) {
+  return errorEntero(valor, { minimo: 0, mensajeMinimo: 'No puede ser negativo' })
+}
+
+// Los campos de residencia se validan solo si se ven
+function erroresResidencia(datos) {
+  if (!esResidencia(datos)) return {}
+  const habitacionValida =
+    vacio(datos.tipoHabitacion) || TIPOS_HABITACION.some(({ valor }) => valor === datos.tipoHabitacion)
+  return {
+    plazasDisponibles: errorPlazas(datos.plazasDisponibles),
+    tipoHabitacion: habitacionValida ? null : 'Elegí un tipo de habitación',
+  }
+}
+
 function errorGarantias(garantias = []) {
   if (garantias.some((g) => !GARANTIAS.some((opcion) => opcion.valor === g))) return 'Elegí garantías de la lista'
   if (garantias.includes(SIN_GARANTIA) && garantias.length > 1) {
@@ -136,6 +157,7 @@ export function validarPropiedad(datos, { disponibleDesdeOriginal = '' } = {}) {
       mensajeMinimo: 'Tiene que ser de al menos 1 mes',
     }),
     tipoAlojamiento: errorTipoAlojamiento(datos.tipoAlojamiento),
+    ...erroresResidencia(datos),
     garantiasAceptadas: errorGarantias(datos.garantiasAceptadas),
     contratoMinimoMeses: errorEntero(datos.contratoMinimoMeses, {
       minimo: 1,
@@ -155,6 +177,7 @@ const siNoDe = (booleano) => (booleano === true ? 'si' : booleano === false ? 'n
  * La ubicación (#141) es la que dejó el usuario con el pin; sin pin va null.
  */
 export function armarPropiedadRequest(datos, ubicacion = null) {
+  const residencia = esResidencia(datos)
   return {
     titulo: datos.titulo.trim(),
     descripcion: textoONull(datos.descripcion),
@@ -171,6 +194,10 @@ export function armarPropiedadRequest(datos, ubicacion = null) {
     disponibleDesde: textoONull(datos.disponibleDesde),
     requisitosIngreso: textoONull(datos.requisitosIngreso),
     tipoAlojamiento: textoONull(datos.tipoAlojamiento),
+    plazasDisponibles: residencia ? numeroONull(datos.plazasDisponibles) : null,
+    tipoHabitacion: residencia ? textoONull(datos.tipoHabitacion) : null,
+    incluye: residencia ? textoONull(datos.incluye) : null,
+    reglas: residencia ? textoONull(datos.reglas) : null,
     amoblado: siNoONull(datos.amoblado),
     serviciosIncluidos: siNoONull(datos.serviciosIncluidos),
     garantiasAceptadas: datos.garantiasAceptadas ?? [],
@@ -231,6 +258,10 @@ export function datosDesdePropiedad(propiedad) {
     disponibleDesde: textoDe(propiedad.disponibleDesde),
     requisitosIngreso: textoDe(propiedad.requisitosIngreso),
     tipoAlojamiento: textoDe(propiedad.tipoAlojamiento),
+    plazasDisponibles: textoDe(propiedad.plazasDisponibles),
+    tipoHabitacion: textoDe(propiedad.tipoHabitacion),
+    incluye: textoDe(propiedad.incluye),
+    reglas: textoDe(propiedad.reglas),
     amoblado: siNoDe(propiedad.amoblado),
     serviciosIncluidos: siNoDe(propiedad.serviciosIncluidos),
     garantiasAceptadas: [...(propiedad.garantiasAceptadas ?? [])],
