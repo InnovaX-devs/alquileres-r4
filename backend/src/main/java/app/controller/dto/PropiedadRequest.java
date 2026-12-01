@@ -1,8 +1,10 @@
 package app.controller.dto;
 
 import app.geo.RioCuarto;
+import app.model.Garantia;
 import app.model.Moneda;
 import app.model.Propiedad;
+import app.model.TipoAlojamiento;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
@@ -14,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Set;
 
 public class PropiedadRequest {
 
@@ -49,6 +52,23 @@ public class PropiedadRequest {
     // Ubicación confirmada con el pin del mapa (issue #140). Opcional.
     private Double latitud;
     private Double longitud;
+
+    // Datos de alojamiento para estudiantes (issue #147). Todos opcionales.
+    private TipoAlojamiento tipoAlojamiento;
+    private Boolean amoblado;
+    private Boolean serviciosIncluidos;
+    private Set<Garantia> garantiasAceptadas;
+    @Min(value = 1, message = "El contrato mínimo debe ser de al menos 1 mes")
+    private Integer contratoMinimoMeses;
+
+    /** "Sin garantía" no tiene sentido junto con otras garantías (issue #147). */
+    @JsonIgnore
+    @AssertTrue(message = "\"Sin garantía\" no se puede combinar con otras garantías")
+    public boolean isGarantiasValidas() {
+        return garantiasAceptadas == null
+                || !garantiasAceptadas.contains(Garantia.SIN_GARANTIA)
+                || garantiasAceptadas.size() == 1;
+    }
 
     /** La ubicación es opcional, pero si viene tienen que estar las dos coordenadas y caer en Río Cuarto. */
     @JsonIgnore
@@ -96,6 +116,11 @@ public class PropiedadRequest {
         propiedad.setDisponibleDesde(disponibleDesde);
         propiedad.setLatitud(latitud);
         propiedad.setLongitud(longitud);
+        propiedad.setTipoAlojamiento(tipoAlojamiento);
+        propiedad.setAmoblado(amoblado);
+        propiedad.setServiciosIncluidos(serviciosIncluidos);
+        propiedad.setGarantiasAceptadas(garantiasAceptadas);
+        propiedad.setContratoMinimoMeses(contratoMinimoMeses);
     }
 
     public String getTitulo() { return titulo; }
@@ -145,4 +170,19 @@ public class PropiedadRequest {
 
     public Double getLongitud() { return longitud; }
     public void setLongitud(Double longitud) { this.longitud = longitud; }
+
+    public TipoAlojamiento getTipoAlojamiento() { return tipoAlojamiento; }
+    public void setTipoAlojamiento(TipoAlojamiento tipoAlojamiento) { this.tipoAlojamiento = tipoAlojamiento; }
+
+    public Boolean getAmoblado() { return amoblado; }
+    public void setAmoblado(Boolean amoblado) { this.amoblado = amoblado; }
+
+    public Boolean getServiciosIncluidos() { return serviciosIncluidos; }
+    public void setServiciosIncluidos(Boolean serviciosIncluidos) { this.serviciosIncluidos = serviciosIncluidos; }
+
+    public Set<Garantia> getGarantiasAceptadas() { return garantiasAceptadas; }
+    public void setGarantiasAceptadas(Set<Garantia> garantiasAceptadas) { this.garantiasAceptadas = garantiasAceptadas; }
+
+    public Integer getContratoMinimoMeses() { return contratoMinimoMeses; }
+    public void setContratoMinimoMeses(Integer contratoMinimoMeses) { this.contratoMinimoMeses = contratoMinimoMeses; }
 }

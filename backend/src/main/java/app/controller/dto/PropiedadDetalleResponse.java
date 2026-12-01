@@ -8,6 +8,7 @@ import app.model.ImagenPropiedad;
 import app.model.Propiedad;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 public class PropiedadDetalleResponse {
     /** Las imágenes ya vienen ordenadas por @OrderBy; se reordena por si la lista se armó en memoria. */
@@ -38,6 +39,12 @@ public class PropiedadDetalleResponse {
     private Double longitud;
     private Integer radioMetros;
     private String estado; // DISPONIBLE | ALQUILADA
+    // Datos de alojamiento para estudiantes (issue #147). null = no informado.
+    private String tipoAlojamiento;
+    private Boolean amoblado;
+    private Boolean serviciosIncluidos;
+    private List<String> garantiasAceptadas; // vacía = no informadas; orden fijo (el del enum)
+    private Integer contratoMinimoMeses;
     // Solo para quien publicó: las fotos con su id, para poder quitarlas al editar. En público es null.
     private List<ImagenPropiedadResponse> fotos;
 
@@ -85,6 +92,17 @@ public class PropiedadDetalleResponse {
         dto.disponibleDesde = propiedad.getDisponibleDesde();
         dto.contacto = contacto;
         dto.estado = propiedad.getEstado().name();
+        dto.tipoAlojamiento = propiedad.getTipoAlojamiento() != null ? propiedad.getTipoAlojamiento().name() : null;
+        dto.amoblado = propiedad.getAmoblado();
+        dto.serviciosIncluidos = propiedad.getServiciosIncluidos();
+        dto.garantiasAceptadas = propiedad.getGarantiasAceptadas() != null
+            ? propiedad.getGarantiasAceptadas().stream()
+                .filter(Objects::nonNull)
+                .sorted()
+                .map(Enum::name)
+                .toList()
+            : List.of();
+        dto.contratoMinimoMeses = propiedad.getContratoMinimoMeses();
         dto.imagenes = propiedad.getImagenes() != null
             ? propiedad.getImagenes().stream()
                 .sorted(ORDEN_IMAGENES)
@@ -115,5 +133,10 @@ public class PropiedadDetalleResponse {
     public Double getLongitud() { return longitud; }
     public Integer getRadioMetros() { return radioMetros; }
     public String getEstado() { return estado; }
+    public String getTipoAlojamiento() { return tipoAlojamiento; }
+    public Boolean getAmoblado() { return amoblado; }
+    public Boolean getServiciosIncluidos() { return serviciosIncluidos; }
+    public List<String> getGarantiasAceptadas() { return garantiasAceptadas; }
+    public Integer getContratoMinimoMeses() { return contratoMinimoMeses; }
     public List<ImagenPropiedadResponse> getFotos() { return fotos; }
 }

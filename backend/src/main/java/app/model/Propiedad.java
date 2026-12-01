@@ -1,10 +1,15 @@
 package app.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 @Entity
 @Table(name = "propiedad")
@@ -45,6 +50,27 @@ public class Propiedad {
 
     // Desde cuándo se puede entrar (issue #154). Null = disponible ya.
     private LocalDate disponibleDesde;
+
+    // ── Datos de alojamiento para estudiantes (issue #147). Todos opcionales: las propiedades
+    // publicadas antes quedan con null / sin garantías y siguen funcionando igual.
+    @Enumerated(EnumType.STRING)
+    private TipoAlojamiento tipoAlojamiento;
+
+    private Boolean amoblado;
+
+    private Boolean serviciosIncluidos;
+
+    // Se cargan siempre con la propiedad (son pocas y se muestran en listado y detalle). SUBSELECT trae
+    // las de todo el listado en una sola consulta en vez de una por propiedad.
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    @CollectionTable(name = "propiedad_garantia", joinColumns = @JoinColumn(name = "propiedad_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "garantia", nullable = false)
+    private Set<Garantia> garantiasAceptadas = new HashSet<>();
+
+    // Mínimo de meses de contrato (>= 1). Null = sin mínimo informado.
+    private Integer contratoMinimoMeses;
 
     @Enumerated(EnumType.STRING)
     private Fuente fuente;
@@ -147,6 +173,34 @@ public class Propiedad {
 
     public LocalDate getDisponibleDesde() { return disponibleDesde; }
     public void setDisponibleDesde(LocalDate disponibleDesde) { this.disponibleDesde = disponibleDesde; }
+
+    public TipoAlojamiento getTipoAlojamiento() { return tipoAlojamiento; }
+    public void setTipoAlojamiento(TipoAlojamiento tipoAlojamiento) { this.tipoAlojamiento = tipoAlojamiento; }
+
+    public Boolean getAmoblado() { return amoblado; }
+    public void setAmoblado(Boolean amoblado) { this.amoblado = amoblado; }
+
+    public Boolean getServiciosIncluidos() { return serviciosIncluidos; }
+    public void setServiciosIncluidos(Boolean serviciosIncluidos) { this.serviciosIncluidos = serviciosIncluidos; }
+
+    public Set<Garantia> getGarantiasAceptadas() { return garantiasAceptadas; }
+
+    /**
+     * Reemplaza las garantías. Se modifica el mismo Set (no se reasigna) porque Hibernate lleva el
+     * control de la colección que cargó; null o vacío la deja sin garantías.
+     */
+    public void setGarantiasAceptadas(Set<Garantia> garantias) {
+        if (this.garantiasAceptadas == null) {
+            this.garantiasAceptadas = new HashSet<>();
+        }
+        this.garantiasAceptadas.clear();
+        if (garantias != null) {
+            garantias.stream().filter(Objects::nonNull).forEach(this.garantiasAceptadas::add);
+        }
+    }
+
+    public Integer getContratoMinimoMeses() { return contratoMinimoMeses; }
+    public void setContratoMinimoMeses(Integer contratoMinimoMeses) { this.contratoMinimoMeses = contratoMinimoMeses; }
 
     public Fuente getFuente() { return fuente; }
     public void setFuente(Fuente fuente) { this.fuente = fuente; }
