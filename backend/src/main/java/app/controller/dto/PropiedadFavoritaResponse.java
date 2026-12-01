@@ -27,6 +27,8 @@ public class PropiedadFavoritaResponse {
     private LocalDateTime fechaGuardado;
     private String estado; // DISPONIBLE | ALQUILADA
     private LocalDate disponibleDesde; // null = disponible ya
+    private String tipoAlojamiento;
+    private Integer plazasDisponibles; // solo residencias: 0 = sin plazas (issue #149)
 
     public static PropiedadFavoritaResponse from(FavoritoPropiedad favorito) {
         Propiedad propiedad = favorito.getPropiedad();
@@ -50,6 +52,8 @@ public class PropiedadFavoritaResponse {
         dto.fechaGuardado = favorito.getFechaGuardado();
         dto.estado = propiedad.getEstado().name();
         dto.disponibleDesde = propiedad.getDisponibleDesde();
+        dto.tipoAlojamiento = propiedad.getTipoAlojamiento() != null ? propiedad.getTipoAlojamiento().name() : null;
+        dto.plazasDisponibles = propiedad.getPlazasDisponibles();
         return dto;
     }
 
@@ -68,4 +72,6 @@ public class PropiedadFavoritaResponse {
     public LocalDateTime getFechaGuardado() { return fechaGuardado; }
     public String getEstado() { return estado; }
     public LocalDate getDisponibleDesde() { return disponibleDesde; }
+    public String getTipoAlojamiento() { return tipoAlojamiento; }
+    public Integer getPlazasDisponibles() { return plazasDisponibles; }
 }
