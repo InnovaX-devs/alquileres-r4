@@ -26,6 +26,10 @@ public class Propiedad {
     @Enumerated(EnumType.STRING)
     private Moneda moneda;
 
+    // Última baja de precio (issue #153). Null si no bajó, o si después subió o cambió de moneda.
+    @Embedded
+    private BajaPrecio bajaPrecio;
+
     private String calle;
 
     private String altura;
@@ -102,6 +106,23 @@ public class Propiedad {
         return getEstado() == EstadoPropiedad.ALQUILADA;
     }
 
+    /**
+     * Actualiza la baja de precio después de editar (issue #153). Si el precio subió o cambió la moneda,
+     * la baja anterior deja de valer; si quedó igual, se conserva.
+     *
+     * @return true si el precio bajó en la misma moneda
+     */
+    public boolean registrarCambioDePrecio(BigDecimal precioAnterior, Moneda monedaAnterior, LocalDate hoy) {
+        if (precioAnterior == null || precio == null || moneda != monedaAnterior) {
+            bajaPrecio = null;
+            return false;
+        }
+        int comparacion = precio.compareTo(precioAnterior);
+        if (comparacion == 0) return false;
+        bajaPrecio = comparacion < 0 ? new BajaPrecio(precioAnterior, precio, hoy) : null;
+        return bajaPrecio != null;
+    }
+
     // Getters y setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -120,6 +141,8 @@ public class Propiedad {
 
     public Moneda getMoneda() { return moneda; }
     public void setMoneda(Moneda moneda) { this.moneda = moneda; }
+
+    public BajaPrecio getBajaPrecio() { return bajaPrecio; }
 
     public String getCalle() { return calle; }
     public void setCalle(String calle) { this.calle = calle; }
