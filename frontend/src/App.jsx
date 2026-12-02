@@ -15,6 +15,7 @@ import VisitasRecibidas from './pages/VisitasRecibidas'
 import CrearAlerta from './pages/CrearAlerta'
 import MisAlertas from './pages/MisAlertas'
 import Comparar from './pages/Comparar'
+import Estudiantes from './pages/Estudiantes'
 import ConfirmarEmail from './pages/ConfirmarEmail'
 import NotFound from './pages/NotFound'
 
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/propiedades/:id" element={<PropiedadDetalle />} />
         <Route path="/comparar" element={<Comparar />} />
+        <Route path="/estudiantes" element={<Estudiantes />} />
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Register />} />
         {/* Enlace del email de confirmación (#108): pública, puede abrirse sin sesión */}

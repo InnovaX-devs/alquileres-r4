@@ -4,6 +4,7 @@ import BotonCompartir from './BotonCompartir'
 import BotonComparar from './BotonComparar'
 import BotonFavorito from './BotonFavorito'
 import { TEXTO_SIN_PLAZAS, sinPlazas } from '../utils/alojamiento'
+import { destacadosEstudiante } from '../utils/estudiantes'
 import { disponibleYa, formatearDisponibilidad } from '../utils/disponibilidad'
 import { formatearBajaPrecio, formatearHabitaciones, formatearPrecio, formatearUbicacion } from '../utils/propiedad'
 
@@ -50,11 +51,20 @@ function Publicador({ contacto, tono }) {
  * @param {boolean} [props.conComparar=true]  false en Mis propiedades: no tiene sentido comparar las propias
  * @param {boolean} [props.resaltada]  su pin está resaltado en el mapa del listado (#141)
  * @param {Function} [props.onResaltar]  recibe el id al pasar el mouse o enfocar la tarjeta, y null al salir
+ * @param {boolean} [props.paraEstudiantes]  en la sección Estudiantes (#150): destaca tipo de alojamiento,
+ *                                           garantía y "servicios incluidos"
  *
  * Si `propiedad.estado` es ALQUILADA, o es una residencia sin plazas (#149), lleva un cartel (se ve en
  * Mis propiedades y en Favoritos).
  */
-export default function TarjetaPropiedad({ propiedad, conFavorito = true, conComparar = true, resaltada = false, onResaltar }) {
+export default function TarjetaPropiedad({
+  propiedad,
+  conFavorito = true,
+  conComparar = true,
+  resaltada = false,
+  onResaltar,
+  paraEstudiantes = false,
+}) {
   const { id, titulo, precio, moneda, expensas, habitaciones, metrosCuadrados, imagenes, estado, disponibleDesde } = propiedad
   const alquilada = estado === 'ALQUILADA'
   const completa = !alquilada && sinPlazas(propiedad)
@@ -68,6 +78,7 @@ export default function TarjetaPropiedad({ propiedad, conFavorito = true, conCom
     .filter(Boolean)
     .join(' · ')
   const tono = TONOS_FOTO[(Number(id) || 0) % TONOS_FOTO.length]
+  const destacados = paraEstudiantes ? destacadosEstudiante(propiedad) : []
 
   return (
     <div
@@ -129,6 +140,16 @@ export default function TarjetaPropiedad({ propiedad, conFavorito = true, conCom
         </div>
 
         {detalle && <p className="mt-0.5 text-[15px] text-gray-600">{detalle}</p>}
+
+        {destacados.length > 0 && (
+          <ul aria-label="Para estudiantes" className="mt-2.5 flex flex-wrap gap-1.5">
+            {destacados.map((texto) => (
+              <li key={texto} className="rounded-full bg-rio-100 px-2.5 py-0.5 text-sm font-bold text-rio-800">
+                {texto}
+              </li>
+            ))}
+          </ul>
+        )}
 
         {/* Desde cuándo se puede entrar (#154); las alquiladas y las que no tienen plazas ya tienen su cartel */}
         {!cartel && (
