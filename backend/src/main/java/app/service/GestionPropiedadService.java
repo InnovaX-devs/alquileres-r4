@@ -136,6 +136,7 @@ public class GestionPropiedadService {
                 .toList();
 
         int favoritos = favoritoPropiedadRepository.deleteByPropiedadId(id);
+        // Las reseñas de esas visitas (y sus denuncias) las borra la base en cascada (issue #155)
         int visitas = solicitudVisitaRepository.deleteByPropiedadId(id);
         // Las filas de imagen_propiedad se borran en cascada con la propiedad
         propiedadRepository.delete(propiedad);

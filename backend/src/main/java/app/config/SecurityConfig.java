@@ -52,6 +52,8 @@ public class SecurityConfig {
                 // /propiedades/mias va antes que /{id}: si no, ese patrón la volvería pública (issue #55)
                 .requestMatchers(HttpMethod.GET, "/propiedades/mias").authenticated()
                 .requestMatchers(HttpMethod.GET, "/propiedades", "/propiedades/{id}").permitAll()
+                // Reseñas de una propiedad: se ven en el detalle, sin sesión (issue #155)
+                .requestMatchers(HttpMethod.GET, "/propiedades/{id}/resenas").permitAll()
                 // Link para compartir con vista previa: lo pide el bot de WhatsApp, sin token (issue #151)
                 .requestMatchers(HttpMethod.GET, "/compartir/propiedades/{id}").permitAll()
                 // /error: el contenedor redirige ahí cuando un controller devuelve 403/404/409...
@@ -59,6 +61,10 @@ public class SecurityConfig {
                 .requestMatchers("/error").permitAll()
                 // Solo ADMIN: verificar inmobiliarias (issue #61)
                 .requestMatchers(HttpMethod.PATCH, "/inmobiliarias/{id}/verificacion").hasRole("ADMIN")
+                // Solo ADMIN: moderar reseñas denunciadas (issue #155). Denunciar solo pide sesión.
+                .requestMatchers(HttpMethod.GET, "/resenas/denunciadas").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/resenas/{id}/ocultar", "/resenas/{id}/desestimar-denuncias")
+                    .hasRole("ADMIN")
                 // Solo ADMIN: importación desde fuentes externas
                 .requestMatchers("/fuentes-externas/**").hasRole("ADMIN")
                 // Todo lo demás (incluido POST /propiedades) requiere JWT válido

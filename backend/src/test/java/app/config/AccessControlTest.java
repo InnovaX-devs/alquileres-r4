@@ -12,6 +12,7 @@ import app.service.GestionPropiedadService;
 import app.service.ImagenPropiedadService;
 import app.service.InmobiliariaService;
 import app.service.PropiedadService;
+import app.service.ResenaService;
 import app.service.UsuarioService;
 import app.service.VisitaService;
 import io.jsonwebtoken.Jwts;
@@ -73,6 +74,7 @@ class AccessControlTest {
     @MockBean ImagenPropiedadService imagenPropiedadService;
     @MockBean InmobiliariaService inmobiliariaService;
     @MockBean PropiedadService propiedadService;
+    @MockBean ResenaService resenaService;
     @MockBean UsuarioService usuarioService;
     @MockBean VisitaService visitaService;
 
@@ -109,6 +111,7 @@ class AccessControlTest {
             "GET,/propiedades",
             "GET,/propiedades/1",
             "GET,/compartir/propiedades/1",
+            "GET,/propiedades/1/resenas",
             "POST,/auth/login",
             "POST,/auth/register",
             "POST,/auth/confirmar-email"
@@ -161,7 +164,13 @@ class AccessControlTest {
             "PATCH,/alertas/1",
             "DELETE,/alertas/1",
             "POST,/fuentes-externas/1/importar",
-            "POST,/auth/reenviar-confirmacion"
+            "POST,/auth/reenviar-confirmacion",
+            "POST,/visitas/1/resena",
+            "POST,/resenas/1/respuesta",
+            "POST,/resenas/1/denuncias",
+            "GET,/resenas/denunciadas",
+            "POST,/resenas/1/ocultar",
+            "POST,/resenas/1/desestimar-denuncias"
     })
     void privadosSinTokenDan401(String metodo, String path) throws Exception {
         mockMvc.perform(req(metodo, path))
@@ -233,7 +242,10 @@ class AccessControlTest {
             "PATCH,/propiedades/1/estado",
             "PATCH,/propiedades/1/plazas",
             "DELETE,/propiedades/1",
-            "DELETE,/propiedades/1/imagenes/2"
+            "DELETE,/propiedades/1/imagenes/2",
+            "POST,/visitas/1/resena",
+            "POST,/resenas/1/respuesta",
+            "POST,/resenas/1/denuncias"
     })
     void privadosConTokenValidoNoDan401ni403(String metodo, String path) throws Exception {
         String token = jwtUtil.generateToken("user@test.com", Rol.USER);
@@ -304,6 +316,36 @@ class AccessControlTest {
 
         assertNotEquals(401, status);
         assertNotEquals(403, status);
+    }
+
+    // ── Roles: moderar reseñas solo ADMIN (issue #155) ───────────────────────
+
+    @ParameterizedTest
+    @CsvSource({
+            "GET,/resenas/denunciadas",
+            "POST,/resenas/1/ocultar",
+            "POST,/resenas/1/desestimar-denuncias"
+    })
+    void moderarResenasComoUserDa403(String metodo, String path) throws Exception {
+        String token = jwtUtil.generateToken("user@test.com", Rol.USER);
+
+        mockMvc.perform(req(metodo, path).header("Authorization", bearer(token)))
+                .andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "GET,/resenas/denunciadas",
+            "POST,/resenas/1/ocultar",
+            "POST,/resenas/1/desestimar-denuncias"
+    })
+    void moderarResenasComoAdminTieneAcceso(String metodo, String path) throws Exception {
+        String token = jwtUtil.generateToken("admin@test.com", Rol.ADMIN);
+
+        int status = statusTrasSeguridad(req(metodo, path).header("Authorization", bearer(token)));
+
+        assertNotEquals(401, status, metodo + " " + path);
+        assertNotEquals(403, status, metodo + " " + path);
     }
 
     // ── Roles: /fuentes-externas/** solo para ADMIN ──────────────────────────
