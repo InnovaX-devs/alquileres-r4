@@ -398,4 +398,37 @@ class ResenaServiceTest {
         assertEquals(List.of("Insultos", "Es falsa"),
                 lista.get(0).denuncias().stream().map(d -> d.motivo()).toList());
     }
+
+    // ── Listados para el front (issue #156) ──────────────────────────────────
+
+    @Test
+    void misResenasTraenLaVisita() {
+        when(resenaRepository.findEscritasPor(1L)).thenReturn(List.of(resenaGuardada(4)));
+
+        var mias = service.listarMias("visitante@test.com");
+
+        assertEquals(1, mias.size());
+        assertEquals(100L, mias.get(0).visitaId());
+        assertEquals(10L, mias.get(0).propiedadId());
+    }
+
+    @Test
+    void lasRecibidasIncluyenLasDeLaInmobiliariaDelPublicador() {
+        app.model.Inmobiliaria inmobiliaria = new app.model.Inmobiliaria();
+        inmobiliaria.setId(7L);
+        publicador.setInmobiliaria(inmobiliaria);
+        when(resenaRepository.findRecibidasPor(2L, 7L)).thenReturn(List.of(resenaGuardada(3)));
+
+        var recibidas = service.listarRecibidas("publicador@test.com");
+
+        assertEquals(1, recibidas.size());
+        assertEquals(100L, recibidas.get(0).visitaId());
+    }
+
+    @Test
+    void lasRecibidasDeUnParticularNoFiltranPorInmobiliaria() {
+        service.listarRecibidas("publicador@test.com");
+
+        verify(resenaRepository).findRecibidasPor(2L, null);
+    }
 }

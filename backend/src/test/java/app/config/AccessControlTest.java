@@ -168,6 +168,8 @@ class AccessControlTest {
             "POST,/visitas/1/resena",
             "POST,/resenas/1/respuesta",
             "POST,/resenas/1/denuncias",
+            "GET,/resenas/mias",
+            "GET,/resenas/recibidas",
             "GET,/resenas/denunciadas",
             "POST,/resenas/1/ocultar",
             "POST,/resenas/1/desestimar-denuncias"
@@ -245,7 +247,9 @@ class AccessControlTest {
             "DELETE,/propiedades/1/imagenes/2",
             "POST,/visitas/1/resena",
             "POST,/resenas/1/respuesta",
-            "POST,/resenas/1/denuncias"
+            "POST,/resenas/1/denuncias",
+            "GET,/resenas/mias",
+            "GET,/resenas/recibidas"
     })
     void privadosConTokenValidoNoDan401ni403(String metodo, String path) throws Exception {
         String token = jwtUtil.generateToken("user@test.com", Rol.USER);

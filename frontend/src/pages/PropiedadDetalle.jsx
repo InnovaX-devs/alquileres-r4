@@ -8,6 +8,7 @@ import SolicitarVisita from '../components/SolicitarVisita'
 import BotonFavorito from '../components/BotonFavorito'
 import BotonCompartir from '../components/BotonCompartir'
 import BotonComparar from '../components/BotonComparar'
+import SeccionResenas from '../components/resenas/SeccionResenas'
 import { ErrorConReintento } from '../components/EstadoCarga'
 import { Aviso, Button } from '../components/ui'
 import { MapaZona } from '../components/mapa'
@@ -292,6 +293,8 @@ export default function PropiedadDetalle() {
               </div>
             </section>
           )}
+          {/* Reseñas de quienes la visitaron (#156): sin reseñas no se muestra */}
+          <SeccionResenas propiedadId={propiedad.id} />
         </div>
       </div>
     </article>

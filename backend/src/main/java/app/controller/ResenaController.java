@@ -2,6 +2,7 @@ package app.controller;
 
 import app.controller.dto.ApiResponse;
 import app.controller.dto.DenunciaResenaRequest;
+import app.controller.dto.ResenaDeVisitaResponse;
 import app.controller.dto.ResenaDenunciadaResponse;
 import app.controller.dto.ResenaRequest;
 import app.controller.dto.ResenaResponse;
@@ -47,6 +48,18 @@ public class ResenaController {
     @GetMapping("/propiedades/{id}/resenas")
     public ResponseEntity<ApiResponse<ResenasPropiedadResponse>> listarDePropiedad(@PathVariable Long id) {
         return ApiResponse.ok("Reseñas obtenidas", resenaService.listarDePropiedad(id));
+    }
+
+    /** Reseñas que escribió el usuario autenticado, con la visita de cada una (issue #156). */
+    @GetMapping("/resenas/mias")
+    public ResponseEntity<ApiResponse<List<ResenaDeVisitaResponse>>> listarMias(Authentication authentication) {
+        return ApiResponse.ok("Reseñas obtenidas", resenaService.listarMias(authentication.getName()));
+    }
+
+    /** Reseñas de las propiedades que publica el usuario autenticado (issue #156). */
+    @GetMapping("/resenas/recibidas")
+    public ResponseEntity<ApiResponse<List<ResenaDeVisitaResponse>>> listarRecibidas(Authentication authentication) {
+        return ApiResponse.ok("Reseñas recibidas obtenidas", resenaService.listarRecibidas(authentication.getName()));
     }
 
     @PostMapping("/resenas/{id}/denuncias")

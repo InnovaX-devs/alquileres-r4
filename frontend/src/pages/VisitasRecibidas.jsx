@@ -8,8 +8,10 @@ import { formatearFechaHora } from '../utils/visitas'
 import { formatearUbicacion } from '../utils/propiedad'
 import { Button, Card } from '../components/ui'
 import { useToast } from '../hooks/useToast'
+import TarjetaResena from '../components/resenas/TarjetaResena'
+import { listarResenasRecibidas } from '../services/resenas'
 
-function TarjetaRecibida({ solicitud, onCambiarEstado }) {
+function TarjetaRecibida({ solicitud, resena, onCambiarEstado, onRespondida }) {
   const { id, estado, fechaPropuesta, fechaSolicitud, observaciones, solicitante, propiedad } = solicitud
   const [guardando, setGuardando] = useState(null) // 'ACEPTADA' | 'RECHAZADA' mientras se guarda
   const toast = useToast()
@@ -83,12 +85,21 @@ function TarjetaRecibida({ solicitud, onCambiarEstado }) {
           </Button>
         </div>
       )}
+
+      {/* Reseña de quien visitó (#156): el publicador puede responderla una vez */}
+      {resena && (
+        <div className="mt-4">
+          <p className="mb-2 text-sm font-bold text-gray-700">Reseña de la visita</p>
+          <TarjetaResena resena={resena} puedeResponder onRespondida={(r) => onRespondida(id, r)} />
+        </div>
+      )}
     </Card>
   )
 }
 
 const FILTROS = [
   { valor: 'PENDIENTE', label: 'Pendientes' },
+  { valor: 'RESENAS', label: 'Con reseña' },
   { valor: 'TODAS', label: 'Todas' },
 ]
 
@@ -99,6 +110,8 @@ export default function VisitasRecibidas() {
   const [filtro, setFiltro] = useState('PENDIENTE')
   // Respondidas en esta visita a la página: siguen visibles en "Pendientes" con su nuevo estado
   const [recienRespondidas, setRecienRespondidas] = useState(() => new Set())
+  // Reseñas de mis propiedades por id de visita (#156). Si no cargan, las solicitudes se ven igual
+  const [resenas, setResenas] = useState(() => new Map())
 
   useEffect(() => {
     let cancelado = false
@@ -109,6 +122,11 @@ export default function VisitasRecibidas() {
       .catch((e) => {
         if (!cancelado) setResultado({ intento, solicitudes: [], error: e.mensaje || 'No se pudieron cargar las solicitudes' })
       })
+    listarResenasRecibidas()
+      .then((datos) => {
+        if (!cancelado) setResenas(new Map((datos ?? []).map((r) => [r.visitaId, r.resena])))
+      })
+      .catch(() => {})
     return () => {
       cancelado = true
     }
@@ -122,6 +140,10 @@ export default function VisitasRecibidas() {
       solicitudes: anterior.solicitudes.map((s) => (s.id === id ? { ...s, estado: actualizada?.estado ?? estado } : s)),
     }))
     setRecienRespondidas((anterior) => new Set(anterior).add(id))
+  }
+
+  const alResponder = (visitaId, resena) => {
+    setResenas((anterior) => new Map(anterior).set(visitaId, resena))
   }
 
   const elegirFiltro = (valor) => {
@@ -145,10 +167,14 @@ export default function VisitasRecibidas() {
     )
   } else {
     const pendientes = resultado.solicitudes.filter((s) => s.estado === 'PENDIENTE')
-    const visibles =
-      filtro === 'PENDIENTE'
-        ? resultado.solicitudes.filter((s) => s.estado === 'PENDIENTE' || recienRespondidas.has(s.id))
-        : resultado.solicitudes
+    const conResena = resultado.solicitudes.filter((s) => resenas.has(s.id))
+    const cantidades = { PENDIENTE: pendientes.length, RESENAS: conResena.length, TODAS: resultado.solicitudes.length }
+    let visibles = resultado.solicitudes
+    if (filtro === 'PENDIENTE') {
+      visibles = resultado.solicitudes.filter((s) => s.estado === 'PENDIENTE' || recienRespondidas.has(s.id))
+    } else if (filtro === 'RESENAS') {
+      visibles = conResena
+    }
     contenido = (
       <>
         <div role="group" aria-label="Filtrar solicitudes" className="mb-4 inline-flex gap-1 rounded-xl border-2 border-gray-200 bg-white p-1">
@@ -161,16 +187,29 @@ export default function VisitasRecibidas() {
                 filtro === valor ? 'bg-pino-800 text-white' : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              {label} ({valor === 'PENDIENTE' ? pendientes.length : resultado.solicitudes.length})
+              {label} ({cantidades[valor]})
             </button>
           ))}
         </div>
         {visibles.length === 0 ? (
-          <Vacio titulo="No tenés solicitudes pendientes" texto="Ya respondiste todas. Podés verlas en “Todas”." />
+          filtro === 'RESENAS' ? (
+            <Vacio
+              titulo="Todavía no tenés reseñas"
+              texto="Después de una visita aceptada, quien la hizo puede contar cómo le fue. Vas a verlo acá."
+            />
+          ) : (
+            <Vacio titulo="No tenés solicitudes pendientes" texto="Ya respondiste todas. Podés verlas en “Todas”." />
+          )
         ) : (
           <ul className="space-y-3">
             {visibles.map((s) => (
-              <TarjetaRecibida key={s.id} solicitud={s} onCambiarEstado={cambiarEstado} />
+              <TarjetaRecibida
+                key={s.id}
+                solicitud={s}
+                resena={resenas.get(s.id)}
+                onCambiarEstado={cambiarEstado}
+                onRespondida={alResponder}
+              />
             ))}
           </ul>
         )}
