@@ -134,7 +134,7 @@ public class Propiedad {
     }
 
     /** Zona horaria de los usuarios (Río Cuarto): el servidor corre en UTC y de noche ya estaría en el día siguiente. */
-    private static final ZoneId ZONA_HORARIA = ZoneId.of("America/Argentina/Cordoba");
+    public static final ZoneId ZONA_HORARIA = ZoneId.of("America/Argentina/Cordoba");
 
     /** La fecha de hoy para quienes usan la app. */
     public static LocalDate hoy() {
