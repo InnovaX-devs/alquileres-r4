@@ -1,4 +1,5 @@
 import { api } from './api'
+import { combinarResultados, consultasEstudiantes } from '../utils/estudiantes'
 
 /**
  * Listado público de propiedades: GET /propiedades (#72).
@@ -70,4 +71,15 @@ export function eliminarPropiedad(id) {
 /** Quitar una foto ya subida: DELETE /propiedades/{id}/imagenes/{imagenId}. */
 export function eliminarImagenPropiedad(propiedadId, imagenId) {
   return api.delete(`/propiedades/${encodeURIComponent(propiedadId)}/imagenes/${encodeURIComponent(imagenId)}`)
+}
+
+/**
+ * Listado de la sección Estudiantes (#150). Sin tipo elegido muestra residencias, habitaciones
+ * compartidas, pensiones y departamentos de hasta 1 habitación: son dos consultas que se combinan
+ * (ver consultasEstudiantes en utils/estudiantes).
+ */
+export async function listarPropiedadesEstudiantes(filtros = {}) {
+  const consultas = consultasEstudiantes(filtros)
+  const resultados = await Promise.all(consultas.map((consulta) => listarPropiedades(consulta.filtros)))
+  return combinarResultados(consultas, resultados)
 }

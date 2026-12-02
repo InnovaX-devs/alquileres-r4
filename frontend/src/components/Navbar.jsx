@@ -53,6 +53,8 @@ function Links({ claseLink, clasePublicar, claseSalir, estaAutenticado, usuario,
       ) : (
         <NavLink to="/" end className={claseLink}>Propiedades</NavLink>
       )}
+      {/* Sección para estudiantes (#150), con o sin sesión */}
+      {!enAcceso && <NavLink to="/estudiantes" className={claseLink}>Estudiantes</NavLink>}
       {estaAutenticado ? (
         <>
           <NavLink to="/mis-propiedades" className={claseLink}>Mis propiedades</NavLink>
