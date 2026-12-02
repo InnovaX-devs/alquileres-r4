@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PestanasVisitas from '../components/PestanasVisitas'
 import EstadoVisita from '../components/EstadoVisita'
 import { Cargando, ErrorConReintento, Vacio } from '../components/EstadoCarga'
+import Estrellas from '../components/resenas/Estrellas'
+import ModalResenar from '../components/resenas/ModalResenar'
 import { listarMisVisitas } from '../services/visitas'
-import { Card } from '../components/ui'
+import { listarMisResenas } from '../services/resenas'
+import { Button, Card } from '../components/ui'
+import { useToast } from '../hooks/useToast'
 import { formatearFechaHora } from '../utils/visitas'
+import { puedeResenar } from '../utils/resenas'
 
-function TarjetaSolicitud({ solicitud }) {
+function TarjetaSolicitud({ solicitud, resena, onResenar }) {
   const { propiedadId, tituloPropiedad, fechaPropuesta, fechaSolicitud, estado, observaciones } = solicitud
   return (
     <Card as="li" padding="sm">
@@ -28,14 +33,36 @@ function TarjetaSolicitud({ solicitud }) {
         </div>
       </dl>
       {observaciones && <p className="mt-2 whitespace-pre-line text-sm text-gray-600">“{observaciones}”</p>}
+
+      {/* Reseña después de la visita (#156): solo aceptadas cuya fecha ya pasó, una por visita */}
+      {resena ? (
+        <p className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-700">
+          <span className="font-bold">Ya contaste cómo te fue</span>
+          <Estrellas valor={resena.puntuacionPublicador} />
+          {resena.respuesta && <span className="text-rio-700">· Quien publica te respondió</span>}
+        </p>
+      ) : (
+        onResenar &&
+        puedeResenar(solicitud) && (
+          <div className="mt-3 flex justify-end">
+            <Button variante="oscuro" onClick={() => onResenar(solicitud)}>
+              Contar cómo te fue
+            </Button>
+          </div>
+        )
+      )}
     </Card>
   )
 }
 
-// Solicitudes de visita realizadas por el usuario (#80)
+// Solicitudes de visita realizadas por el usuario (#80), con la reseña después de la visita (#156)
 export default function MisVisitas() {
   const [resultado, setResultado] = useState(null)
   const [intento, setIntento] = useState(0)
+  // Reseñas que ya escribí, por id de visita. null = no se pudieron cargar: no se ofrece reseñar
+  const [resenas, setResenas] = useState(null)
+  const [resenando, setResenando] = useState(null) // solicitud con el modal abierto
+  const toast = useToast()
 
   useEffect(() => {
     let cancelado = false
@@ -46,10 +73,25 @@ export default function MisVisitas() {
       .catch((e) => {
         if (!cancelado) setResultado({ intento, solicitudes: [], error: e.mensaje || 'No se pudieron cargar tus solicitudes' })
       })
+    listarMisResenas()
+      .then((datos) => {
+        if (!cancelado) setResenas(new Map((datos ?? []).map((r) => [r.visitaId, r.resena])))
+      })
+      .catch(() => {
+        if (!cancelado) setResenas(null)
+      })
     return () => {
       cancelado = true
     }
   }, [intento])
+
+  const cerrarModal = useCallback(() => setResenando(null), [])
+
+  const alResenar = (resena) => {
+    setResenas((anterior) => new Map(anterior).set(resenando.id, resena))
+    setResenando(null)
+    toast.exito('¡Gracias! Tu reseña ya está publicada')
+  }
 
   let contenido
   if (!resultado || resultado.intento !== intento) {
@@ -69,7 +111,12 @@ export default function MisVisitas() {
     contenido = (
       <ul className="space-y-3">
         {resultado.solicitudes.map((s) => (
-          <TarjetaSolicitud key={s.id} solicitud={s} />
+          <TarjetaSolicitud
+            key={s.id}
+            solicitud={s}
+            resena={resenas?.get(s.id)}
+            onResenar={resenas ? setResenando : null}
+          />
         ))}
       </ul>
     )
@@ -79,6 +126,7 @@ export default function MisVisitas() {
     <div>
       <PestanasVisitas />
       {contenido}
+      {resenando && <ModalResenar solicitud={resenando} onCerrar={cerrarModal} onResenada={alResenar} />}
     </div>
   )
 }

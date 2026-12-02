@@ -1,6 +1,7 @@
 package app.service;
 
 import app.controller.dto.DenunciaResenaRequest;
+import app.controller.dto.ResenaDeVisitaResponse;
 import app.controller.dto.ResenaDenunciadaResponse;
 import app.controller.dto.ResenaRequest;
 import app.controller.dto.ResenaResponse;
@@ -132,6 +133,25 @@ public class ResenaService {
                 .map(ResenaResponse::from)
                 .toList();
         return ResenasPropiedadResponse.de(resenas);
+    }
+
+    /** Reseñas que escribió el usuario, con su visita: el front las usa en "Mis solicitudes" (issue #156). */
+    @Transactional(readOnly = true)
+    public List<ResenaDeVisitaResponse> listarMias(String emailUsuario) {
+        Usuario usuario = buscarUsuario(emailUsuario);
+        return resenaRepository.findEscritasPor(usuario.getId()).stream()
+                .map(ResenaDeVisitaResponse::from)
+                .toList();
+    }
+
+    /** Reseñas visibles de las propiedades que gestiona el usuario: "Visitas recibidas" (issue #156). */
+    @Transactional(readOnly = true)
+    public List<ResenaDeVisitaResponse> listarRecibidas(String emailUsuario) {
+        Usuario usuario = buscarUsuario(emailUsuario);
+        Long inmobiliariaId = usuario.getInmobiliaria() == null ? null : usuario.getInmobiliaria().getId();
+        return resenaRepository.findRecibidasPor(usuario.getId(), inmobiliariaId).stream()
+                .map(ResenaDeVisitaResponse::from)
+                .toList();
     }
 
     @Transactional
