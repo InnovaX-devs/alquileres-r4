@@ -9,6 +9,9 @@ import { CLAVES_ALERTA } from '../utils/alertas'
 import { listarPropiedades } from '../services/propiedades'
 import { useAuth } from '../hooks/useAuth'
 import { ErrorConReintento, Vacio } from '../components/EstadoCarga'
+import SelectorOrden from '../components/SelectorOrden'
+import VerMas from '../components/VerMas'
+import { CLAVE_ORDEN, TARJETAS_POR_TANDA, esOrdenValido } from '../utils/orden'
 
 const TARJETAS_DE_CARGA = 6
 
@@ -67,6 +70,11 @@ export default function Home() {
     return Object.fromEntries(CLAVES_FILTROS.map((clave) => [clave, params.get(clave) ?? '']))
   }, [consulta])
   const conFiltros = hayFiltrosActivos(filtros)
+  // Orden del listado: en la URL junto con los filtros, pero no es un filtro
+  const orden = useMemo(() => {
+    const valor = new URLSearchParams(consulta).get(CLAVE_ORDEN) ?? ''
+    return esOrdenValido(valor) ? valor : ''
+  }, [consulta])
   // Las alertas no entienden "Disponible ahora" (#154): sin otro criterio no se ofrece crear una
   const conCriteriosDeAlerta = CLAVES_ALERTA.some((clave) => String(filtros[clave] ?? '').trim() !== '')
 
@@ -78,7 +86,7 @@ export default function Home() {
 
   useEffect(() => {
     let cancelado = false
-    listarPropiedades(filtros)
+    listarPropiedades({ ...filtros, orden })
       .then((datos) => {
         if (!cancelado) setResultado({ clave, propiedades: datos ?? [], error: null })
       })
@@ -88,7 +96,7 @@ export default function Home() {
     return () => {
       cancelado = true
     }
-  }, [filtros, clave])
+  }, [filtros, orden, clave])
 
   const cargando = !resultado || resultado.clave !== clave
   const propiedades = cargando ? [] : resultado.propiedades
@@ -96,14 +104,28 @@ export default function Home() {
 
   const reintentar = () => setIntento((n) => n + 1)
 
+  // Cambiar los filtros mantiene el orden elegido
   const aplicarFiltros = (nuevos) => {
     const params = new URLSearchParams()
     for (const c of CLAVES_FILTROS) {
       const valor = String(nuevos[c] ?? '').trim()
       if (valor !== '') params.set(c, valor)
     }
+    if (orden) params.set(CLAVE_ORDEN, orden)
     setSearchParams(params)
   }
+
+  const cambiarOrden = (valor) => {
+    const params = new URLSearchParams(consulta)
+    if (valor) params.set(CLAVE_ORDEN, valor)
+    else params.delete(CLAVE_ORDEN)
+    setSearchParams(params)
+  }
+
+  // "Ver más": se muestran de a TARJETAS_POR_TANDA; una búsqueda nueva vuelve a empezar
+  const [tandas, setTandas] = useState({ consulta, cantidad: 1 })
+  const cantidadTandas = tandas.consulta === consulta ? tandas.cantidad : 1
+  const verMas = () => setTandas({ consulta, cantidad: cantidadTandas + 1 })
 
   let contenido
   if (cargando) {
@@ -137,20 +159,24 @@ export default function Home() {
   } else {
     const verLista = pantallaGrande || vista === 'lista'
     const verMapa = pantallaGrande || vista === 'mapa'
+    const visibles = propiedades.slice(0, cantidadTandas * TARJETAS_POR_TANDA)
     contenido = (
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:gap-7">
         {verLista && (
-          <ul className={grillaConMapa}>
-            {propiedades.map((propiedad) => (
-              <li key={propiedad.id}>
-                <TarjetaPropiedad
-                  propiedad={propiedad}
-                  resaltada={propiedad.id === resaltadaId}
-                  onResaltar={setResaltadaId}
-                />
-              </li>
-            ))}
-          </ul>
+          <div>
+            <ul className={grillaConMapa}>
+              {visibles.map((propiedad) => (
+                <li key={propiedad.id}>
+                  <TarjetaPropiedad
+                    propiedad={propiedad}
+                    resaltada={propiedad.id === resaltadaId}
+                    onResaltar={setResaltadaId}
+                  />
+                </li>
+              ))}
+            </ul>
+            <VerMas restantes={propiedades.length - visibles.length} onVerMas={verMas} />
+          </div>
         )}
         {verMapa && (
           <div className="lg:sticky lg:top-4 lg:self-start">
@@ -202,6 +228,7 @@ export default function Home() {
             ? 'Propiedades en alquiler'
             : `${cantidad} ${cantidad === 1 ? 'propiedad disponible' : 'propiedades disponibles'}`}
         </h2>
+        {cantidad > 1 && <SelectorOrden valor={orden} onCambiar={cambiarOrden} />}
         {cantidad > 0 && <SelectorVista vista={vista} onCambiar={setVista} />}
         {conCriteriosDeAlerta && (
           // Crear una alerta con la búsqueda actual (#85): los filtros y los criterios de alerta son los mismos

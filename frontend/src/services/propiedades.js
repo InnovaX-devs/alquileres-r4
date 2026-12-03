@@ -5,7 +5,8 @@ import { combinarResultados, consultasEstudiantes } from '../utils/estudiantes'
  * Listado público de propiedades: GET /propiedades (#72).
  *
  * `filtros` queda preparado para el issue #73. El backend acepta (todos opcionales):
- * precioMin, precioMax, moneda (USD | ARS), habitacionesMin, calle, disponibleAntesDe ("YYYY-MM-DD", #154).
+ * precioMin, precioMax, moneda (USD | ARS), habitacionesMin, calle, disponibleAntesDe ("YYYY-MM-DD", #154),
+ * y orden (RECIENTES por defecto, PRECIO_ASC, PRECIO_DESC).
  * Los valores vacíos no se mandan.
  */
 export function listarPropiedades(filtros = {}) {
@@ -78,8 +79,8 @@ export function eliminarImagenPropiedad(propiedadId, imagenId) {
  * compartidas, pensiones y departamentos de hasta 1 habitación: son dos consultas que se combinan
  * (ver consultasEstudiantes en utils/estudiantes).
  */
-export async function listarPropiedadesEstudiantes(filtros = {}) {
+export async function listarPropiedadesEstudiantes(filtros = {}, orden = '') {
   const consultas = consultasEstudiantes(filtros)
-  const resultados = await Promise.all(consultas.map((consulta) => listarPropiedades(consulta.filtros)))
-  return combinarResultados(consultas, resultados)
+  const resultados = await Promise.all(consultas.map((consulta) => listarPropiedades({ ...consulta.filtros, orden })))
+  return combinarResultados(consultas, resultados, orden)
 }

@@ -52,3 +52,12 @@ export function formatearPromedio(promedio) {
 export function formatearCantidadResenas(cantidad) {
   return `${cantidad} ${cantidad === 1 ? 'reseña' : 'reseñas'}`
 }
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+
+/** "2025-03-14" → "marzo de 2025" (sin pasar por Date, para no correr el día por la zona horaria). */
+export function formatearMesAnio(fechaISO) {
+  const [anio, mes] = String(fechaISO ?? '').split('-').map(Number)
+  if (!anio || !mes || mes < 1 || mes > 12) return null
+  return `${MESES[mes - 1]} de ${anio}`
+}

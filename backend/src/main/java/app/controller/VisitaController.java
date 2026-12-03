@@ -2,6 +2,8 @@ package app.controller;
 
 import app.controller.dto.ApiResponse;
 import app.controller.dto.CambiarEstadoVisitaRequest;
+import app.controller.dto.HistorialAsistenciaResponse;
+import app.controller.dto.MarcarAsistenciaRequest;
 import app.controller.dto.SolicitudVisitaRecibidaResponse;
 import app.controller.dto.SolicitudVisitaRequest;
 import app.controller.dto.SolicitudVisitaResponse;
@@ -48,9 +50,13 @@ public class VisitaController {
     public ResponseEntity<ApiResponse<List<SolicitudVisitaRecibidaResponse>>> listarRecibidas(
             Authentication authentication
     ) {
-        List<SolicitudVisitaRecibidaResponse> recibidas = visitaService.listarRecibidas(authentication.getName())
-                .stream()
-                .map(SolicitudVisitaRecibidaResponse::from)
+        List<SolicitudVisita> solicitudes = visitaService.listarRecibidas(authentication.getName());
+        // Historial de asistencia de cada solicitante, en una sola consulta
+        java.util.Map<Long, HistorialAsistenciaResponse> historiales = visitaService.historiales(
+                solicitudes.stream().map(s -> s.getUsuario().getId()).distinct().toList());
+        List<SolicitudVisitaRecibidaResponse> recibidas = solicitudes.stream()
+                .map(s -> SolicitudVisitaRecibidaResponse.from(s,
+                        historiales.getOrDefault(s.getUsuario().getId(), HistorialAsistenciaResponse.vacio())))
                 .toList();
         return ApiResponse.ok("Solicitudes recibidas obtenidas", recibidas);
     }
@@ -63,5 +69,30 @@ public class VisitaController {
     ) {
         SolicitudVisita solicitud = visitaService.cambiarEstado(id, request, authentication.getName());
         return ApiResponse.ok("Estado de la visita actualizado", SolicitudVisitaResponse.from(solicitud));
+    }
+
+    /** Quien pidió la visita la cancela (una aceptada, hasta 3 horas antes). */
+    @PostMapping("/{id}/cancelar")
+    public ResponseEntity<ApiResponse<SolicitudVisitaResponse>> cancelar(@PathVariable Long id,
+                                                                        Authentication authentication) {
+        SolicitudVisita solicitud = visitaService.cancelar(id, authentication.getName());
+        return ApiResponse.ok("Visita cancelada", SolicitudVisitaResponse.from(solicitud));
+    }
+
+    /** El publicador marca si se presentó (después de la fecha de una visita aceptada). */
+    @PatchMapping("/{id}/asistencia")
+    public ResponseEntity<ApiResponse<SolicitudVisitaRecibidaResponse>> marcarAsistencia(
+            @PathVariable Long id,
+            @Valid @RequestBody MarcarAsistenciaRequest request,
+            Authentication authentication
+    ) {
+        SolicitudVisita solicitud = visitaService.marcarAsistencia(id, request, authentication.getName());
+        return ApiResponse.ok("Asistencia guardada", SolicitudVisitaRecibidaResponse.from(solicitud));
+    }
+
+    /** Mi historial de asistencia y, si lo hay, hasta cuándo no puedo pedir visitas. */
+    @GetMapping("/mi-asistencia")
+    public ResponseEntity<ApiResponse<HistorialAsistenciaResponse>> miAsistencia(Authentication authentication) {
+        return ApiResponse.ok("Historial de asistencia", visitaService.miHistorial(authentication.getName()));
     }
 }

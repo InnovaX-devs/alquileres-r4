@@ -110,7 +110,7 @@ class RespuestasDtoTest {
     void register_devuelveFormatoComunSinData() throws Exception {
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\":\"Ana\",\"email\":\"a@test.com\",\"password\":\"123456\"}"))
+                        .content("{\"nombre\":\"Ana\",\"email\":\"a@test.com\",\"password\":\"secreta123\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value(201))
                 .andExpect(jsonPath("$.mensaje").value("Usuario registrado correctamente"))

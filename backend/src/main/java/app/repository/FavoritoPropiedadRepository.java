@@ -18,6 +18,9 @@ public interface FavoritoPropiedadRepository extends JpaRepository<FavoritoPropi
     Optional<FavoritoPropiedad> findByUsuarioAndPropiedad(Usuario usuario, Propiedad propiedad);
     List<FavoritoPropiedad> findByUsuario(Usuario usuario);
 
+    /** Al eliminar la cuenta. */
+    void deleteByUsuarioId(Long usuarioId);
+
     @EntityGraph(attributePaths = "propiedad")
     List<FavoritoPropiedad> findByUsuarioOrderByFechaGuardadoDesc(Usuario usuario);
 

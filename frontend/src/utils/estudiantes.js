@@ -1,5 +1,6 @@
 // Sección Estudiantes (#150): filtros, listado por defecto y lo que se destaca en las tarjetas.
 import { GARANTIAS, SIN_GARANTIA, TIPOS_ALOJAMIENTO } from './alojamiento'
+import { compararPorOrden } from './orden'
 
 // Filtros de la sección (viven en la URL, como en el inicio). tipoAlojamiento y garantia son listas
 // separadas por coma, que es como las acepta GET /propiedades (#147).
@@ -63,13 +64,14 @@ export const esDepartamentoChico = ({ habitaciones }) =>
 
 /**
  * Junta los resultados de las consultas: aplica el límite de habitaciones donde corresponde, saca
- * repetidas y ordena de la más nueva a la más vieja (mayor id primero), para que el orden no dependa
- * de qué consulta llegó primero.
+ * repetidas y ordena según `orden` (por defecto, de la más nueva a la más vieja), para que el orden
+ * no dependa de qué consulta llegó primero.
  *
  * @param {{ soloHastaUnaHabitacion: boolean }[]} consultas
  * @param {object[][]} resultados  uno por consulta, en el mismo orden
+ * @param {string} [orden]  '' | 'PRECIO_ASC' | 'PRECIO_DESC'
  */
-export function combinarResultados(consultas, resultados) {
+export function combinarResultados(consultas, resultados, orden = '') {
   const porId = new Map()
   consultas.forEach((consulta, i) => {
     for (const propiedad of resultados[i] ?? []) {
@@ -77,7 +79,7 @@ export function combinarResultados(consultas, resultados) {
       porId.set(propiedad.id, propiedad)
     }
   })
-  return [...porId.values()].sort((a, b) => Number(b.id) - Number(a.id))
+  return [...porId.values()].sort(compararPorOrden(orden))
 }
 
 // ── Tarjetas ───────────────────────────────────────────────────────────────

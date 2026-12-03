@@ -45,6 +45,7 @@ class VisitaServiceAlquiladaTest {
         Usuario interesado = new Usuario();
         interesado.setId(2L);
         interesado.setEmail("interesado@test.com");
+        interesado.setEmailVerificado(true); // para pedir visitas hace falta el email confirmado
         when(usuarioRepository.findByEmail("interesado@test.com")).thenReturn(Optional.of(interesado));
 
         propiedad = new Propiedad();

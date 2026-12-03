@@ -32,6 +32,16 @@ public interface ResenaRepository extends JpaRepository<Resena, Long> {
             order by r.fecha desc""")
     List<Resena> findConDenunciasPendientes();
 
+    /** Reseñas visibles de todas las propiedades de una inmobiliaria (perfil público). */
+    @Query("""
+            select r from Resena r
+            join fetch r.visita v
+            join fetch v.usuario
+            join fetch v.propiedad p
+            where p.inmobiliaria.id = :inmobiliariaId and r.oculta = false
+            order by r.fecha desc""")
+    List<Resena> findVisiblesDeInmobiliaria(@Param("inmobiliariaId") Long inmobiliariaId);
+
     /** Reseñas escritas por el usuario, incluidas las ocultas (issue #156). */
     @Query("""
             select r from Resena r

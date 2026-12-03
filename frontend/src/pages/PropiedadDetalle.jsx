@@ -5,6 +5,7 @@ import { obtenerPropiedad } from '../services/propiedades'
 import GaleriaImagenes from '../components/GaleriaImagenes'
 import ContactoPublicador from '../components/ContactoPublicador'
 import SolicitarVisita from '../components/SolicitarVisita'
+import BotonEscribir from '../components/chat/BotonEscribir'
 import BotonFavorito from '../components/BotonFavorito'
 import BotonCompartir from '../components/BotonCompartir'
 import BotonComparar from '../components/BotonComparar'
@@ -251,6 +252,12 @@ export default function PropiedadDetalle() {
                 <SolicitarVisita propiedadId={propiedad.id} tituloPropiedad={titulo} />
               )}
             </div>
+            {/* Chat con quien publica: no en las propias ni en las alquiladas */}
+            {!alquilada && !propiedad.propia && (
+              <div className="mt-2">
+                <BotonEscribir propiedadId={propiedad.id} tituloPropiedad={titulo} />
+              </div>
+            )}
             {/* Compartir por WhatsApp con vista previa (#151) y Comparar (#152); las alquiladas no se comparan */}
             <div className={`mt-3 grid gap-2 ${alquilada ? '' : 'grid-cols-2'}`}>
               <BotonCompartir propiedad={propiedad} className="w-full px-3" />
@@ -258,6 +265,19 @@ export default function PropiedadDetalle() {
             </div>
           </div>
           <ContactoPublicador contacto={contacto} />
+          {/* Perfil público de la inmobiliaria que publica: sus datos, su puntuación y sus otras propiedades */}
+          {propiedad.inmobiliariaId && (
+            <Link
+              to={`/inmobiliarias/${propiedad.inmobiliariaId}`}
+              className="mt-3 flex items-center justify-between gap-2 rounded-2xl border-2 border-gray-200 bg-white px-4 py-3 text-[15px] font-bold text-gray-900 transition-colors hover:border-gray-300 focus:outline-none focus-visible:ring-3 focus-visible:ring-rio-600"
+            >
+              <span className="min-w-0">
+                <span className="block text-xs font-normal text-gray-500">Publica</span>
+                <span className="block truncate">{propiedad.inmobiliariaNombre ?? 'la inmobiliaria'}</span>
+              </span>
+              <span className="shrink-0 text-rio-700">Ver perfil →</span>
+            </Link>
+          )}
         </aside>
 
         <div className="min-w-0">

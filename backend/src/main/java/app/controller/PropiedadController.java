@@ -8,6 +8,7 @@ import app.model.Moneda;
 import app.model.Propiedad;
 import app.model.TipoAlojamiento;
 import app.service.FiltrosPropiedad;
+import app.service.OrdenListado;
 import app.service.PropiedadService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -72,12 +73,15 @@ public class PropiedadController {
             @RequestParam(required = false) Boolean amoblado,
             @RequestParam(required = false) Boolean serviciosIncluidos,
             @RequestParam(required = false) List<Garantia> garantia,
-            @RequestParam(defaultValue = "false") boolean incluirSinPlazas
+            @RequestParam(defaultValue = "false") boolean incluirSinPlazas,
+            @RequestParam(required = false) OrdenListado orden
     ) {
         FiltrosPropiedad filtros = new FiltrosPropiedad(precioMin, precioMax, moneda, habitacionesMin, calle,
                 disponibleAntesDe, aSet(tipoAlojamiento, TipoAlojamiento.class), amoblado, serviciosIncluidos,
                 aSet(garantia, Garantia.class), incluirSinPlazas);
-        return ApiResponse.ok("Propiedades obtenidas", propiedadService.listar(filtros));
+        // Sin orden, el del service por defecto (más recientes)
+        return ApiResponse.ok("Propiedades obtenidas",
+                orden == null ? propiedadService.listar(filtros) : propiedadService.listar(filtros, orden));
     }
 
     /** null si no vino el parámetro; si no, los valores sin repetir (y sin vacíos, p. ej. "?garantia=A,"). */

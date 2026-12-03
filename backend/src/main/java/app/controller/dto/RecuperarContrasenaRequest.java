@@ -1,0 +1,12 @@
+package app.controller.dto;
+
+import jakarta.validation.constraints.NotBlank;
+
+public class RecuperarContrasenaRequest {
+
+    @NotBlank(message = "El email es obligatorio")
+    private String email;
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+}

@@ -30,3 +30,20 @@ export async function cambiarEstadoVisita(id, estado) {
   cambios.dispatchEvent(new Event('cambio'))
   return actualizada
 }
+
+/** Quien pidió la visita la cancela (una aceptada, hasta 3 horas antes): POST /visitas/{id}/cancelar. */
+export async function cancelarVisita(id) {
+  const actualizada = await api.post(`/visitas/${id}/cancelar`)
+  cambios.dispatchEvent(new Event('cambio'))
+  return actualizada
+}
+
+/** El publicador marca si se presentó: PATCH /visitas/{id}/asistencia. asistencia: 'PRESENTE' | 'AUSENTE' */
+export function marcarAsistencia(id, asistencia) {
+  return api.patch(`/visitas/${id}/asistencia`, { asistencia })
+}
+
+/** Mi historial de asistencia: GET /visitas/mi-asistencia → { presentes, ausencias, bloqueadoHasta }. */
+export function obtenerMiAsistencia() {
+  return api.get('/visitas/mi-asistencia')
+}

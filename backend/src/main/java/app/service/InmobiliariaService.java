@@ -219,4 +219,10 @@ public class InmobiliariaService {
     private static String textoOpcional(String valor) {
         return valor == null || valor.isBlank() ? null : valor.trim();
     }
+
+    /** Inmobiliarias sin verificar, para el panel de administración (solo ADMIN, ver SecurityConfig). */
+    @Transactional(readOnly = true)
+    public java.util.List<Inmobiliaria> listarSinVerificar() {
+        return inmobiliariaRepository.findByVerificadaFalseOrderByCreatedAtAsc();
+    }
 }

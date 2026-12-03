@@ -70,10 +70,27 @@ spring.servlet.multipart.max-request-size=5MB
 # Orígenes del front que pueden llamar a la API, separados por coma.
 # Por defecto: http://localhost:5173. En producción se suele pasar como variable
 # de entorno CORS_ALLOWED_ORIGINS. Se aceptan comodines para las previews:
-# cors.allowed-origins=https://alquileres-r4.vercel.app,https://*.vercel.app
+# Ojo: https://*.vercel.app permitiría cualquier app de Vercel, no solo la de ustedes.
+# cors.allowed-origins=https://alquileres-r4.vercel.app,https://alquileres-r4-*.vercel.app
 
 # ============================================
 # FRONT (link para compartir por WhatsApp, issue #151)
 # ============================================
 # URL pública del front, sin barra al final. Por defecto: http://localhost:5173
 # app.frontend-url=https://alquileres-r4.vercel.app
+
+# ============================================
+# LÍMITE DE PEDIDOS POR IP (opcional)
+# ============================================
+# Valores por defecto. Son generosos porque muchos estudiantes comparten la IP del wifi de la facultad;
+# además, una cuenta con 5 logins fallidos en 15 minutos se bloquea ese tiempo.
+# limites.login.por-minuto=20
+# limites.registro.por-hora=5
+# limites.recuperar-contrasena.por-hora=5
+# limites.denuncias.por-hora=20
+
+# ============================================
+# TAREAS PROGRAMADAS (opcional)
+# ============================================
+# Recordatorio diario (10 h) para dejar reseña después de una visita. En local podés apagarlo:
+# tareas-programadas.habilitadas=false

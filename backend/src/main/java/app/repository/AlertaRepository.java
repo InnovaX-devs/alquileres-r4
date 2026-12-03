@@ -8,4 +8,7 @@ public interface AlertaRepository extends JpaRepository<Alerta, Long> {
     List<Alerta> findByActivaTrue();
 
     List<Alerta> findByUsuarioIdOrderByCreadaEnDesc(Long usuarioId);
+
+    /** Al eliminar la cuenta. */
+    void deleteByUsuarioId(Long usuarioId);
 }

@@ -3,16 +3,60 @@ import { Link } from 'react-router-dom'
 import PestanasVisitas from '../components/PestanasVisitas'
 import EstadoVisita from '../components/EstadoVisita'
 import { Cargando, ErrorConReintento, Vacio } from '../components/EstadoCarga'
-import { cambiarEstadoVisita, listarVisitasRecibidas } from '../services/visitas'
-import { formatearFechaHora } from '../utils/visitas'
+import { cambiarEstadoVisita, listarVisitasRecibidas, marcarAsistencia } from '../services/visitas'
+import { formatearFechaHora, formatearHistorialAsistencia, visitaYaPaso } from '../utils/visitas'
 import { formatearUbicacion } from '../utils/propiedad'
 import { Button, Card } from '../components/ui'
 import { useToast } from '../hooks/useToast'
 import TarjetaResena from '../components/resenas/TarjetaResena'
 import { listarResenasRecibidas } from '../services/resenas'
 
-function TarjetaRecibida({ solicitud, resena, onCambiarEstado, onRespondida }) {
+/** "¿Se presentó?" para visitas aceptadas que ya pasaron. Se puede corregir. */
+function MarcarAsistencia({ solicitud, onMarcada }) {
+  const toast = useToast()
+  const [guardando, setGuardando] = useState(null)
+  const actual = solicitud.asistencia
+
+  const marcar = async (valor) => {
+    setGuardando(valor)
+    try {
+      await marcarAsistencia(solicitud.id, valor)
+      onMarcada(solicitud.id, valor)
+      toast.exito(valor === 'PRESENTE' ? 'Marcaste que se presentó' : 'Marcaste que no se presentó')
+    } catch (e) {
+      toast.error(e, 'No se pudo guardar la asistencia')
+    } finally {
+      setGuardando(null)
+    }
+  }
+
+  const boton = (valor, texto) => (
+    <Button
+      variante={actual === valor ? 'oscuro' : 'secundario'}
+      tamanio="sm"
+      aria-pressed={actual === valor}
+      onClick={() => marcar(valor)}
+      disabled={guardando !== null || actual === valor}
+      cargando={guardando === valor}
+    >
+      {texto}
+    </Button>
+  )
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 pt-3">
+      <span className="mr-auto text-sm text-gray-700">
+        {actual ? 'Asistencia marcada. Podés corregirla:' : '¿Se presentó a la visita?'}
+      </span>
+      {boton('PRESENTE', 'Se presentó')}
+      {boton('AUSENTE', 'No se presentó')}
+    </div>
+  )
+}
+
+function TarjetaRecibida({ solicitud, resena, onCambiarEstado, onRespondida, onAsistencia }) {
   const { id, estado, fechaPropuesta, fechaSolicitud, observaciones, solicitante, propiedad } = solicitud
+  const ausencias = solicitante?.visitasAusentes ?? 0
   const [guardando, setGuardando] = useState(null) // 'ACEPTADA' | 'RECHAZADA' mientras se guarda
   const toast = useToast()
 
@@ -44,6 +88,10 @@ function TarjetaRecibida({ solicitud, resena, onCambiarEstado, onRespondida }) {
         <div className="text-sm">
           <p className="text-gray-500">Solicitante</p>
           <p className="font-bold text-gray-900">{solicitante?.nombre || 'Sin nombre'}</p>
+          {/* Si va a las visitas que pide: ayuda a decidir si aceptar */}
+          <p className={`text-xs ${ausencias > 0 ? 'font-bold text-red-700' : 'text-gray-500'}`}>
+            {formatearHistorialAsistencia(solicitante)}
+          </p>
           {solicitante?.email && (
             <a href={`mailto:${solicitante.email}`} className="block text-rio-600 hover:underline break-all">
               {solicitante.email}
@@ -85,6 +133,8 @@ function TarjetaRecibida({ solicitud, resena, onCambiarEstado, onRespondida }) {
           </Button>
         </div>
       )}
+
+      {visitaYaPaso(solicitud) && <MarcarAsistencia solicitud={solicitud} onMarcada={onAsistencia} />}
 
       {/* Reseña de quien visitó (#156): el publicador puede responderla una vez */}
       {resena && (
@@ -140,6 +190,13 @@ export default function VisitasRecibidas() {
       solicitudes: anterior.solicitudes.map((s) => (s.id === id ? { ...s, estado: actualizada?.estado ?? estado } : s)),
     }))
     setRecienRespondidas((anterior) => new Set(anterior).add(id))
+  }
+
+  const alMarcarAsistencia = (id, asistencia) => {
+    setResultado((anterior) => ({
+      ...anterior,
+      solicitudes: anterior.solicitudes.map((s) => (s.id === id ? { ...s, asistencia } : s)),
+    }))
   }
 
   const alResponder = (visitaId, resena) => {
@@ -209,6 +266,7 @@ export default function VisitasRecibidas() {
                 resena={resenas.get(s.id)}
                 onCambiarEstado={cambiarEstado}
                 onRespondida={alResponder}
+                onAsistencia={alMarcarAsistencia}
               />
             ))}
           </ul>
