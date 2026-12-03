@@ -54,6 +54,9 @@ public class SecurityConfig {
                 // /propiedades/mias va antes que /{id}: si no, ese patrón la volvería pública (issue #55)
                 .requestMatchers(HttpMethod.GET, "/propiedades/mias").authenticated()
                 .requestMatchers(HttpMethod.GET, "/propiedades", "/propiedades/{id}").permitAll()
+                // HEAD del listado: lo usa el monitor (UptimeRobot) que mantiene despierto el back en Render.
+                // Spring lo responde con el mismo método que el GET, sin el cuerpo.
+                .requestMatchers(HttpMethod.HEAD, "/propiedades").permitAll()
                 // Reseñas de una propiedad: se ven en el detalle, sin sesión (issue #155)
                 .requestMatchers(HttpMethod.GET, "/propiedades/{id}/resenas").permitAll()
                 // Link para compartir con vista previa: lo pide el bot de WhatsApp, sin token (issue #151)

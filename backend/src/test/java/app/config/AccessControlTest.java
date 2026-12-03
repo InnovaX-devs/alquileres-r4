@@ -157,6 +157,7 @@ class AccessControlTest {
     @ParameterizedTest
     @CsvSource({
             "GET,/propiedades",
+            "HEAD,/propiedades",
             "GET,/propiedades/1",
             "GET,/compartir/propiedades/1",
             "GET,/propiedades/1/resenas",
