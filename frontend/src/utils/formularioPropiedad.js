@@ -6,6 +6,7 @@
 
 import { esFechaValida, hoyISO } from './disponibilidad'
 import { GARANTIAS, SIN_GARANTIA, TIPOS_ALOJAMIENTO, TIPOS_HABITACION, esResidencia } from './alojamiento'
+import { ALQUILER, TIPOS_SOLO_ALQUILER, VENTA } from './operacion'
 
 const LARGO_MAXIMO = 255 // columnas VARCHAR(255)
 const ENTERO_MAXIMO = 2_147_483_647 // Integer de Java: más grande, Jackson rechaza el cuerpo entero
@@ -37,6 +38,7 @@ export const OPCIONES_SERVICIOS = [
 ]
 
 export const PROPIEDAD_VACIA = {
+  tipoOperacion: ALQUILER, // ALQUILER | VENTA: va primero porque es lo primero del formulario
   titulo: '',
   descripcion: '',
   precio: '',
@@ -106,9 +108,13 @@ function errorDisponibleDesde(valor, original) {
   return null
 }
 
-function errorTipoAlojamiento(valor) {
+function errorTipoAlojamiento(valor, tipoOperacion) {
   if (vacio(valor)) return null
-  return TIPOS_ALOJAMIENTO.some((tipo) => tipo.valor === valor) ? null : 'Elegí un tipo de alojamiento'
+  if (!TIPOS_ALOJAMIENTO.some((tipo) => tipo.valor === valor)) return 'Elegí un tipo de alojamiento'
+  if (tipoOperacion === VENTA && TIPOS_SOLO_ALQUILER.includes(valor)) {
+    return 'Las residencias, pensiones y habitaciones compartidas solo se publican en alquiler'
+  }
+  return null
 }
 
 /** Plazas disponibles de una residencia (#149): entero, 0 o más. */
@@ -156,13 +162,17 @@ export function validarPropiedad(datos, { disponibleDesdeOriginal = '' } = {}) {
       minimo: 1,
       mensajeMinimo: 'Tiene que ser de al menos 1 mes',
     }),
-    tipoAlojamiento: errorTipoAlojamiento(datos.tipoAlojamiento),
+    tipoAlojamiento: errorTipoAlojamiento(datos.tipoAlojamiento, datos.tipoOperacion),
     ...erroresResidencia(datos),
     garantiasAceptadas: errorGarantias(datos.garantiasAceptadas),
     contratoMinimoMeses: errorEntero(datos.contratoMinimoMeses, {
       minimo: 1,
       mensajeMinimo: 'Tiene que ser de al menos 1 mes',
     }),
+  }
+  // En una venta esos campos no se muestran ni se mandan: sus errores no cuentan
+  if (datos.tipoOperacion === VENTA) {
+    for (const campo of ['plazoActualizacionMeses', 'garantiasAceptadas', 'contratoMinimoMeses']) delete errores[campo]
   }
   return Object.fromEntries(Object.entries(errores).filter(([, mensaje]) => mensaje))
 }
@@ -177,31 +187,35 @@ const siNoDe = (booleano) => (booleano === true ? 'si' : booleano === false ? 'n
  * La ubicación (#141) es la que dejó el usuario con el pin; sin pin va null.
  */
 export function armarPropiedadRequest(datos, ubicacion = null) {
-  const residencia = esResidencia(datos)
+  const venta = datos.tipoOperacion === VENTA
+  const residencia = !venta && esResidencia(datos)
+  // En una venta no se mandan los datos propios del alquiler (el back también los borra)
+  const soloAlquiler = (valor) => (venta ? null : valor)
   return {
+    tipoOperacion: venta ? VENTA : ALQUILER,
     titulo: datos.titulo.trim(),
     descripcion: textoONull(datos.descripcion),
     precio: Number(datos.precio),
     moneda: datos.moneda,
     expensas: numeroONull(datos.expensas),
-    incluyeImpuestos: siNoONull(datos.incluyeImpuestos),
-    plazoActualizacionMeses: numeroONull(datos.plazoActualizacionMeses),
+    incluyeImpuestos: soloAlquiler(siNoONull(datos.incluyeImpuestos)),
+    plazoActualizacionMeses: soloAlquiler(numeroONull(datos.plazoActualizacionMeses)),
     calle: datos.calle.trim(),
     altura: datos.altura.trim(),
     piso: textoONull(datos.piso),
     habitaciones: numeroONull(datos.habitaciones),
     metrosCuadrados: numeroONull(datos.metrosCuadrados),
     disponibleDesde: textoONull(datos.disponibleDesde),
-    requisitosIngreso: textoONull(datos.requisitosIngreso),
+    requisitosIngreso: soloAlquiler(textoONull(datos.requisitosIngreso)),
     tipoAlojamiento: textoONull(datos.tipoAlojamiento),
     plazasDisponibles: residencia ? numeroONull(datos.plazasDisponibles) : null,
     tipoHabitacion: residencia ? textoONull(datos.tipoHabitacion) : null,
     incluye: residencia ? textoONull(datos.incluye) : null,
     reglas: residencia ? textoONull(datos.reglas) : null,
     amoblado: siNoONull(datos.amoblado),
-    serviciosIncluidos: siNoONull(datos.serviciosIncluidos),
-    garantiasAceptadas: datos.garantiasAceptadas ?? [],
-    contratoMinimoMeses: numeroONull(datos.contratoMinimoMeses),
+    serviciosIncluidos: soloAlquiler(siNoONull(datos.serviciosIncluidos)),
+    garantiasAceptadas: venta ? [] : (datos.garantiasAceptadas ?? []),
+    contratoMinimoMeses: soloAlquiler(numeroONull(datos.contratoMinimoMeses)),
     latitud: ubicacion?.latitud ?? null,
     longitud: ubicacion?.longitud ?? null,
   }
@@ -211,6 +225,7 @@ export function armarPropiedadRequest(datos, ubicacion = null) {
 // PropiedadRequest): se muestran en el campo al que se refieren
 const CAMPO_DE_REGLA = {
   garantiasValidas: 'garantiasAceptadas',
+  tipoAlojamientoValidoParaLaOperacion: 'tipoAlojamiento',
 }
 
 /**
@@ -243,6 +258,7 @@ const textoDe = (valor) => (valor === null || valor === undefined ? '' : String(
  */
 export function datosDesdePropiedad(propiedad) {
   return {
+    tipoOperacion: propiedad.tipoOperacion === VENTA ? VENTA : ALQUILER,
     titulo: textoDe(propiedad.titulo),
     descripcion: textoDe(propiedad.descripcion),
     precio: textoDe(propiedad.precio),

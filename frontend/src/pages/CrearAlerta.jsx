@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Aviso, Button, Card, Input, Select } from '../components/ui'
+import BotonesOpcion from '../components/BotonesOpcion'
+import { CLAVE_OPERACION, OPERACIONES_BUSQUEDA } from '../utils/operacion'
 import { useAuth } from '../hooks/useAuth'
 import { crearAlerta } from '../services/alertas'
 import {
@@ -119,6 +121,13 @@ export default function CrearAlerta() {
         ) : (
           <Card as="form" onSubmit={enviar} noValidate className="space-y-4">
             <fieldset disabled={enviando} className="space-y-4">
+              <BotonesOpcion
+                id={CLAVE_OPERACION}
+                label="Qué buscás"
+                opciones={OPERACIONES_BUSQUEDA}
+                valor={datos[CLAVE_OPERACION]}
+                onCambiar={(operacion) => setDatos((anteriores) => ({ ...anteriores, [CLAVE_OPERACION]: operacion }))}
+              />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <Select label="Moneda" {...campo('moneda')}>
                   <option value="">Cualquiera</option>

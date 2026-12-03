@@ -15,6 +15,7 @@ import {
   idMasBarata,
   mezclaMonedas,
 } from '../utils/comparar'
+import { esVenta, textoNoDisponible } from '../utils/operacion'
 
 function SinDato() {
   return <span className="text-gray-500">Sin dato</span>
@@ -68,7 +69,15 @@ const conDato = (valor) => valor ?? <SinDato />
 
 // Filas de la tabla, en el orden del issue
 const FILAS = [
-  { etiqueta: 'Precio por mes', valor: (p) => <span className="tabular-nums">{formatearPrecio(p.precio, p.moneda)}</span> },
+  {
+    etiqueta: 'Precio',
+    valor: (p) => (
+      <span className="tabular-nums">
+        {formatearPrecio(p.precio, p.moneda)}{' '}
+        <span className="text-sm font-normal text-gray-600">{esVenta(p) ? 'venta' : 'por mes'}</span>
+      </span>
+    ),
+  },
   { etiqueta: 'Expensas', valor: (p) => <Expensas propiedad={p} /> },
   { etiqueta: 'Costo total por mes', valor: (p, { masBarataId }) => <CostoTotal propiedad={p} masBarata={p.id === masBarataId} /> },
   { etiqueta: 'Habitaciones', valor: (p) => conDato(formatearHabitaciones(p.habitaciones)) },
@@ -153,7 +162,9 @@ function Encabezado({ entrada, onQuitar, onReintentar }) {
         <span className="mt-2.5 line-clamp-2 text-left text-base font-bold text-gray-900 group-hover:underline">{nombre}</span>
       </Link>
       {propiedad.estado === 'ALQUILADA' && (
-        <span className="mt-1.5 inline-block rounded-md bg-pino-900/85 px-2 py-0.5 text-xs font-bold text-white">Alquilada</span>
+        <span className="mt-1.5 inline-block rounded-md bg-pino-900/85 px-2 py-0.5 text-xs font-bold text-white">
+          {textoNoDisponible(propiedad)}
+        </span>
       )}
       <div className="mt-1 -ml-2">
         <BotonQuitar nombre={nombre} onQuitar={onQuitar} />

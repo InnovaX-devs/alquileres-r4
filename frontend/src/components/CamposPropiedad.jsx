@@ -4,6 +4,7 @@ import BotonesOpcion from './BotonesOpcion'
 import { MONEDAS, OPCIONES_AMOBLADO, OPCIONES_IMPUESTOS, OPCIONES_SERVICIOS } from '../utils/formularioPropiedad'
 import { GARANTIAS, TIPOS_ALOJAMIENTO, TIPOS_HABITACION, alternarGarantia, esResidencia } from '../utils/alojamiento'
 import { hoyISO } from '../utils/disponibilidad'
+import { OPERACIONES_PUBLICAR, TIPOS_SOLO_ALQUILER, VENTA } from '../utils/operacion'
 
 export function Seccion({ titulo, children }) {
   return (
@@ -34,8 +35,29 @@ export default function CamposPropiedad({ datos, errores, onCambiar, ubicacion, 
     error: errores[clave],
   })
 
+  // En una venta no se muestran los datos propios del alquiler (expensas y amoblado sí aplican)
+  const venta = datos.tipoOperacion === VENTA
+  const tiposAlojamiento = venta ? TIPOS_ALOJAMIENTO.filter((t) => !TIPOS_SOLO_ALQUILER.includes(t.valor)) : TIPOS_ALOJAMIENTO
+
+  const elegirOperacion = (operacion) => {
+    onCambiar('tipoOperacion', operacion)
+    // Residencias, pensiones y habitaciones compartidas solo se alquilan
+    if (operacion === VENTA && TIPOS_SOLO_ALQUILER.includes(datos.tipoAlojamiento)) onCambiar('tipoAlojamiento', '')
+  }
+
   return (
     <>
+      <Seccion titulo="¿Qué querés hacer?">
+        <BotonesOpcion
+          id="tipoOperacion"
+          label="Operación"
+          opciones={OPERACIONES_PUBLICAR}
+          valor={datos.tipoOperacion}
+          onCambiar={elegirOperacion}
+          error={errores.tipoOperacion}
+        />
+      </Seccion>
+
       <Seccion titulo="Datos principales">
         <Input label="Título" placeholder="Ej: Departamento 2 ambientes con balcón" {...campo('titulo')} />
         <Textarea
@@ -49,7 +71,7 @@ export default function CamposPropiedad({ datos, errores, onCambiar, ubicacion, 
       <Seccion titulo="Precio">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
-            label="Precio mensual"
+            label={venta ? 'Precio de venta' : 'Precio mensual'}
             type="number"
             inputMode="decimal"
             min="0"
@@ -68,22 +90,26 @@ export default function CamposPropiedad({ datos, errores, onCambiar, ubicacion, 
             placeholder="En la misma moneda del precio"
             {...campo('expensas')}
           />
-          <Select
-            label="¿El precio incluye impuestos?"
-            opcional
-            opciones={OPCIONES_IMPUESTOS}
-            {...campo('incluyeImpuestos')}
-          />
-          <Input
-            label="Actualización del precio (meses)"
-            opcional
-            type="number"
-            inputMode="numeric"
-            min="1"
-            step="1"
-            placeholder="Ej: 3"
-            {...campo('plazoActualizacionMeses')}
-          />
+          {!venta && (
+            <>
+              <Select
+                label="¿El precio incluye impuestos?"
+                opcional
+                opciones={OPCIONES_IMPUESTOS}
+                {...campo('incluyeImpuestos')}
+              />
+              <Input
+                label="Actualización del precio (meses)"
+                opcional
+                type="number"
+                inputMode="numeric"
+                min="1"
+                step="1"
+                placeholder="Ej: 3"
+                {...campo('plazoActualizacionMeses')}
+              />
+            </>
+          )}
         </div>
       </Seccion>
 
@@ -146,28 +172,30 @@ export default function CamposPropiedad({ datos, errores, onCambiar, ubicacion, 
             )}
           </div>
         </div>
-        <Textarea
-          label="Requisitos de ingreso"
-          opcional
-          placeholder="Ej: garantía propietaria, recibo de sueldo, depósito"
-          {...campo('requisitosIngreso')}
-        />
+        {!venta && (
+          <Textarea
+            label="Requisitos de ingreso"
+            opcional
+            placeholder="Ej: garantía propietaria, recibo de sueldo, depósito"
+            {...campo('requisitosIngreso')}
+          />
+        )}
       </Seccion>
 
       {/* Datos para estudiantes (#148). Todos opcionales. */}
-      <Seccion titulo="Tipo de alojamiento">
+      <Seccion titulo={venta ? 'Tipo de propiedad' : 'Tipo de alojamiento'}>
         <BotonesOpcion
           id="tipoAlojamiento"
           label="Tipo"
           opcional
-          opciones={TIPOS_ALOJAMIENTO}
+          opciones={tiposAlojamiento}
           valor={datos.tipoAlojamiento}
           // Tocar el que ya está elegido lo deselecciona
           onCambiar={(tipo) => onCambiar('tipoAlojamiento', datos.tipoAlojamiento === tipo ? '' : tipo)}
           error={errores.tipoAlojamiento}
         />
         {/* Solo residencias (#149) */}
-        {esResidencia(datos) && (
+        {!venta && esResidencia(datos) && (
           <>
             <div className="sm:w-1/2 sm:pr-2">
               <Input
@@ -207,36 +235,42 @@ export default function CamposPropiedad({ datos, errores, onCambiar, ubicacion, 
         )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select label="¿Está amoblada?" opcional opciones={OPCIONES_AMOBLADO} {...campo('amoblado')} />
-          <Select
-            label="¿El precio incluye servicios?"
-            opcional
-            opciones={OPCIONES_SERVICIOS}
-            ayuda="Luz, agua, gas, internet."
-            {...campo('serviciosIncluidos')}
-          />
+          {!venta && (
+            <Select
+              label="¿El precio incluye servicios?"
+              opcional
+              opciones={OPCIONES_SERVICIOS}
+              ayuda="Luz, agua, gas, internet."
+              {...campo('serviciosIncluidos')}
+            />
+          )}
         </div>
-        <BotonesOpcion
-          id="garantiasAceptadas"
-          label="Garantías que aceptás"
-          opcional
-          multiple
-          opciones={GARANTIAS}
-          valor={datos.garantiasAceptadas}
-          onCambiar={(garantia) => onCambiar('garantiasAceptadas', alternarGarantia(datos.garantiasAceptadas, garantia))}
-          error={errores.garantiasAceptadas}
-        />
-        <div className="sm:w-1/2 sm:pr-2">
-          <Input
-            label="Contrato mínimo (meses)"
-            opcional
-            type="number"
-            inputMode="numeric"
-            min="1"
-            step="1"
-            placeholder="Ej: 12"
-            {...campo('contratoMinimoMeses')}
-          />
-        </div>
+        {!venta && (
+          <>
+            <BotonesOpcion
+              id="garantiasAceptadas"
+              label="Garantías que aceptás"
+              opcional
+              multiple
+              opciones={GARANTIAS}
+              valor={datos.garantiasAceptadas}
+              onCambiar={(garantia) => onCambiar('garantiasAceptadas', alternarGarantia(datos.garantiasAceptadas, garantia))}
+              error={errores.garantiasAceptadas}
+            />
+            <div className="sm:w-1/2 sm:pr-2">
+              <Input
+                label="Contrato mínimo (meses)"
+                opcional
+                type="number"
+                inputMode="numeric"
+                min="1"
+                step="1"
+                placeholder="Ej: 12"
+                {...campo('contratoMinimoMeses')}
+              />
+            </div>
+          </>
+        )}
       </Seccion>
     </>
   )

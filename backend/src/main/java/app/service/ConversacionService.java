@@ -86,7 +86,7 @@ public class ConversacionService {
         Conversacion conversacion = conversacionRepository.findByPropiedadIdAndInteresadoId(propiedadId, usuario.getId())
                 .orElseGet(() -> {
                     if (propiedad.estaAlquilada()) {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Esta propiedad ya fue alquilada");
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, propiedad.textoNoDisponible());
                     }
                     log.info("Conversación nueva: propiedadId={}, interesadoId={}", propiedadId, usuario.getId());
                     return conversacionRepository.save(new Conversacion(propiedad, usuario, clock.instant()));

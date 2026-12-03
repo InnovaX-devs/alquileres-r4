@@ -101,7 +101,7 @@ public class VisitaService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Propiedad no encontrada"));
 
         if (propiedad.estaAlquilada()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Esta propiedad ya fue alquilada");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, propiedad.textoNoDisponible());
         }
 
         // Una cancelada no cuenta: se puede volver a pedir

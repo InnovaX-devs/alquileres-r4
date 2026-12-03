@@ -3,6 +3,7 @@ package app.service;
 import app.model.Garantia;
 import app.model.Moneda;
 import app.model.TipoAlojamiento;
+import app.model.TipoOperacion;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,6 +18,7 @@ import java.util.Set;
  * @param serviciosIncluidos true / false; null = no filtra
  * @param garantias          una o varias: la propiedad tiene que aceptar al menos una de esas garantías
  * @param incluirSinPlazas   true = también las residencias con 0 plazas, que por defecto no se listan
+ * @param tipoOperacion      ALQUILER (incluye las viejas, sin tipo) o VENTA; null = las dos
  */
 public record FiltrosPropiedad(
         BigDecimal precioMin,
@@ -29,8 +31,18 @@ public record FiltrosPropiedad(
         Boolean amoblado,
         Boolean serviciosIncluidos,
         Set<Garantia> garantias,
-        boolean incluirSinPlazas
+        boolean incluirSinPlazas,
+        TipoOperacion tipoOperacion
 ) {
+
+    /** Sin filtrar por operación (alquileres y ventas). */
+    public FiltrosPropiedad(BigDecimal precioMin, BigDecimal precioMax, Moneda moneda, Integer habitacionesMin,
+                            String calle, LocalDate disponibleAntesDe, Set<TipoAlojamiento> tiposAlojamiento,
+                            Boolean amoblado, Boolean serviciosIncluidos, Set<Garantia> garantias,
+                            boolean incluirSinPlazas) {
+        this(precioMin, precioMax, moneda, habitacionesMin, calle, disponibleAntesDe, tiposAlojamiento,
+                amoblado, serviciosIncluidos, garantias, incluirSinPlazas, null);
+    }
 
     /** Sin incluir las residencias sin plazas (lo que se usa por defecto). */
     public FiltrosPropiedad(BigDecimal precioMin, BigDecimal precioMax, Moneda moneda, Integer habitacionesMin,

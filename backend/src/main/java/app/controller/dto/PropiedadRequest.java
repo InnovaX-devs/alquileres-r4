@@ -5,6 +5,7 @@ import app.model.Garantia;
 import app.model.Moneda;
 import app.model.Propiedad;
 import app.model.TipoAlojamiento;
+import app.model.TipoOperacion;
 import app.model.TipoHabitacion;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
@@ -55,6 +56,8 @@ public class PropiedadRequest {
     private Double longitud;
 
     // Datos de alojamiento para estudiantes (issue #147). Todos opcionales.
+    // Alquiler (por defecto) o venta
+    private TipoOperacion tipoOperacion;
     private TipoAlojamiento tipoAlojamiento;
     private Boolean amoblado;
     private Boolean serviciosIncluidos;
@@ -103,11 +106,22 @@ public class PropiedadRequest {
         }
     }
 
+    /** Residencias, pensiones y habitaciones compartidas solo se alquilan. */
+    @JsonIgnore
+    @AssertTrue(message = "Las residencias, pensiones y habitaciones compartidas solo se pueden publicar en alquiler")
+    public boolean isTipoAlojamientoValidoParaLaOperacion() {
+        return tipoOperacion != TipoOperacion.VENTA
+                || tipoAlojamiento == null
+                || tipoAlojamiento == TipoAlojamiento.DEPARTAMENTO
+                || tipoAlojamiento == TipoAlojamiento.CASA;
+    }
+
     /**
      * Copia los datos del formulario a la propiedad. Lo usan publicar y editar; no toca quién la
      * publicó, la fuente ni el estado.
      */
     public void aplicarA(Propiedad propiedad) {
+        propiedad.setTipoOperacion(tipoOperacion != null ? tipoOperacion : TipoOperacion.ALQUILER);
         propiedad.setTitulo(titulo);
         propiedad.setDescripcion(descripcion);
         propiedad.setPrecio(precio);
@@ -135,6 +149,16 @@ public class PropiedadRequest {
         propiedad.setTipoHabitacion(residencia ? tipoHabitacion : null);
         propiedad.setIncluye(residencia ? incluye : null);
         propiedad.setReglas(residencia ? reglas : null);
+
+        // En una venta no aplican los datos propios del alquiler: se borran
+        if (propiedad.esVenta()) {
+            propiedad.setIncluyeImpuestos(null);
+            propiedad.setPlazoActualizacionMeses(null);
+            propiedad.setRequisitosIngreso(null);
+            propiedad.setServiciosIncluidos(null);
+            propiedad.setGarantiasAceptadas(null);
+            propiedad.setContratoMinimoMeses(null);
+        }
     }
 
     public String getTitulo() { return titulo; }
@@ -211,4 +235,7 @@ public class PropiedadRequest {
 
     public String getReglas() { return reglas; }
     public void setReglas(String reglas) { this.reglas = reglas; }
+
+    public TipoOperacion getTipoOperacion() { return tipoOperacion; }
+    public void setTipoOperacion(TipoOperacion tipoOperacion) { this.tipoOperacion = tipoOperacion; }
 }

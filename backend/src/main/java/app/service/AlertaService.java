@@ -3,6 +3,7 @@ package app.service;
 import app.controller.dto.AlertaRequest;
 import app.model.Alerta;
 import app.model.Propiedad;
+import app.model.TipoOperacion;
 import app.model.Usuario;
 import app.repository.AlertaRepository;
 import app.repository.UsuarioRepository;
@@ -43,6 +44,7 @@ public class AlertaService {
         alerta.setMoneda(request.getMoneda());
         alerta.setHabitacionesMin(request.getHabitacionesMin());
         alerta.setCalle(request.getCalle());
+        alerta.setTipoOperacion(request.getTipoOperacion() != null ? request.getTipoOperacion() : TipoOperacion.ALQUILER);
 
         Alerta guardada = alertaRepository.save(alerta);
         log.info("Alerta creada: id={}, usuarioId={}", guardada.getId(), usuario.getId());
@@ -127,6 +129,11 @@ public class AlertaService {
     
 
     private boolean coincide(Propiedad propiedad, Alerta alerta) {
+        // Una alerta de alquileres no avisa de ventas, ni al revés
+        if (propiedad.getTipoOperacion() != alerta.getTipoOperacion()) {
+            return false;
+        }
+
         if (alerta.getPrecioMin() != null && propiedad.getPrecio() != null
                 && propiedad.getPrecio().compareTo(alerta.getPrecioMin()) < 0) {
             return false;

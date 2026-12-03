@@ -7,6 +7,7 @@ import app.model.Garantia;
 import app.model.Moneda;
 import app.model.Propiedad;
 import app.model.TipoAlojamiento;
+import app.model.TipoOperacion;
 import app.service.FiltrosPropiedad;
 import app.service.OrdenListado;
 import app.service.PropiedadService;
@@ -74,11 +75,13 @@ public class PropiedadController {
             @RequestParam(required = false) Boolean serviciosIncluidos,
             @RequestParam(required = false) List<Garantia> garantia,
             @RequestParam(defaultValue = "false") boolean incluirSinPlazas,
-            @RequestParam(required = false) OrdenListado orden
+            @RequestParam(required = false) OrdenListado orden,
+            // ALQUILER (incluye las viejas, sin tipo) o VENTA; sin el parámetro, las dos
+            @RequestParam(required = false) TipoOperacion tipoOperacion
     ) {
         FiltrosPropiedad filtros = new FiltrosPropiedad(precioMin, precioMax, moneda, habitacionesMin, calle,
                 disponibleAntesDe, aSet(tipoAlojamiento, TipoAlojamiento.class), amoblado, serviciosIncluidos,
-                aSet(garantia, Garantia.class), incluirSinPlazas);
+                aSet(garantia, Garantia.class), incluirSinPlazas, tipoOperacion);
         // Sin orden, el del service por defecto (más recientes)
         return ApiResponse.ok("Propiedades obtenidas",
                 orden == null ? propiedadService.listar(filtros) : propiedadService.listar(filtros, orden));
