@@ -134,4 +134,70 @@ public class EmailService {
 
         enviarEmail(email, asunto, cuerpo);
     }
+
+    /** Enlace para elegir una contraseña nueva. Vence en 1 hora. */
+    public void enviarRestablecerContrasena(String email, String nombre, String enlace) {
+        String asunto = "Elegí una contraseña nueva - Alquileres R4";
+
+        String cuerpo = "Hola " + (nombre != null ? nombre : "") + ",\n\n"
+                + "Pediste cambiar tu contraseña. Para elegir una nueva, entrá a este enlace:\n\n"
+                + enlace + "\n\n"
+                + "El enlace vence en 1 hora y sirve una sola vez.\n\n"
+                + "Si no lo pediste vos, ignorá este email: tu contraseña sigue siendo la misma.\n\n"
+                + "Saludos,\n"
+                + "Equipo Alquileres R4";
+
+        enviarEmail(email, asunto, cuerpo);
+    }
+
+    /** Recordatorio para dejar la reseña al día siguiente de la visita. */
+    public void enviarRecordatorioResena(String email, String nombre, String tituloPropiedad, String enlace) {
+        String asunto = "¿Cómo te fue en la visita? - Alquileres R4";
+        String propiedad = tituloPropiedad != null && !tituloPropiedad.isBlank() ? "\"" + tituloPropiedad + "\"" : "la propiedad";
+
+        String cuerpo = "Hola " + (nombre != null ? nombre : "") + ",\n\n"
+                + "Hace poco visitaste " + propiedad + ". ¿Era como en las fotos? ¿Cómo te atendieron?\n\n"
+                + "Contalo en un minuto desde Mis solicitudes:\n\n"
+                + enlace + "\n\n"
+                + "Tu reseña ayuda a otras personas que están buscando dónde vivir.\n\n"
+                + "Saludos,\n"
+                + "Equipo Alquileres R4";
+
+        enviarEmail(email, asunto, cuerpo);
+    }
+
+    /** Aviso al publicador: quien pidió la visita la canceló. */
+    public void enviarVisitaCancelada(String email, String nombre, String tituloPropiedad, String nombreSolicitante,
+                                      java.time.LocalDateTime fecha) {
+        String asunto = "Cancelaron una visita - Alquileres R4";
+        String cuando = fecha != null
+                ? fecha.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'a las' HH:mm"))
+                : "la fecha acordada";
+
+        String cuerpo = "Hola " + (nombre != null ? nombre : "") + ",\n\n"
+                + (nombreSolicitante != null ? nombreSolicitante : "Quien pidió la visita")
+                + " canceló la visita a \"" + (tituloPropiedad != null ? tituloPropiedad : "tu propiedad")
+                + "\" del " + cuando + ".\n\n"
+                + "No hace falta que hagas nada.\n\n"
+                + "Saludos,\n"
+                + "Equipo Alquileres R4";
+
+        enviarEmail(email, asunto, cuerpo);
+    }
+
+    /** Mensaje nuevo en el chat (se manda solo cuando no tenía otros sin leer). */
+    public void enviarNuevoMensaje(String email, String nombre, String deQuien, String tituloPropiedad,
+                                   String vistaPrevia, String enlace) {
+        String asunto = "Nuevo mensaje de " + (deQuien != null ? deQuien : "Alquileres R4");
+
+        String cuerpo = "Hola " + (nombre != null ? nombre : "") + ",\n\n"
+                + (deQuien != null ? deQuien : "Alguien") + " te escribió"
+                + (tituloPropiedad != null ? " sobre \"" + tituloPropiedad + "\"" : "") + ":\n\n"
+                + "\"" + vistaPrevia + "\"\n\n"
+                + "Respondé desde acá:\n" + enlace + "\n\n"
+                + "Saludos,\n"
+                + "Equipo Alquileres R4";
+
+        enviarEmail(email, asunto, cuerpo);
+    }
 }

@@ -35,3 +35,20 @@ export function listarResenasRecibidas() {
 export function denunciarResena(resenaId, motivo) {
   return api.post(`/resenas/${encodeURIComponent(resenaId)}/denuncias`, { motivo })
 }
+
+// ── Moderación (solo ADMIN) ──
+
+/** Reseñas con denuncias sin revisar: GET /resenas/denunciadas → [{ resena, propiedadId, tituloPropiedad, denuncias }]. */
+export function listarResenasDenunciadas() {
+  return api.get('/resenas/denunciadas')
+}
+
+/** Ocultar una reseña denunciada: POST /resenas/{id}/ocultar. */
+export function ocultarResena(resenaId) {
+  return api.post(`/resenas/${encodeURIComponent(resenaId)}/ocultar`)
+}
+
+/** Dejar la reseña publicada y cerrar sus denuncias: POST /resenas/{id}/desestimar-denuncias. */
+export function desestimarDenuncias(resenaId) {
+  return api.post(`/resenas/${encodeURIComponent(resenaId)}/desestimar-denuncias`)
+}

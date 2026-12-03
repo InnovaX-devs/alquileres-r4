@@ -14,6 +14,9 @@ public interface FavoritoInmobiliariaRepository extends JpaRepository<FavoritoIn
     Optional<FavoritoInmobiliaria> findByUsuarioAndInmobiliaria(Usuario usuario, Inmobiliaria inmobiliaria);
     List<FavoritoInmobiliaria> findByUsuario(Usuario usuario);
 
+    /** Al eliminar la cuenta. */
+    void deleteByUsuarioId(Long usuarioId);
+
     @EntityGraph(attributePaths = "inmobiliaria")
     List<FavoritoInmobiliaria> findByUsuarioOrderByFechaGuardadoDesc(Usuario usuario);
 }

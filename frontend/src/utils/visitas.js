@@ -4,6 +4,48 @@ export const ESTADOS_VISITA = {
   PENDIENTE: { label: 'Pendiente', clases: 'bg-yellow-50 text-yellow-800 border-yellow-200' },
   ACEPTADA: { label: 'Aceptada', clases: 'bg-green-50 text-green-700 border-green-200' },
   RECHAZADA: { label: 'Rechazada', clases: 'bg-red-50 text-red-700 border-red-200' },
+  // La canceló quien la pidió (el back lo manda como estado aunque se guarde aparte)
+  CANCELADA: { label: 'Cancelada', clases: 'bg-gray-100 text-gray-600 border-gray-300' },
+}
+
+// Mismas reglas que VisitaService del back
+export const HORAS_PARA_CANCELAR = 3
+
+/** Quien la pidió la puede cancelar: pendiente y futura, o aceptada con 3 horas o más de anticipación. */
+export function puedeCancelar(solicitud, ahora = new Date()) {
+  const fecha = new Date(solicitud?.fechaPropuesta)
+  if (Number.isNaN(fecha.getTime()) || fecha <= ahora) return false
+  if (solicitud.estado === 'PENDIENTE') return true
+  if (solicitud.estado !== 'ACEPTADA') return false
+  return fecha.getTime() - ahora.getTime() >= HORAS_PARA_CANCELAR * 60 * 60 * 1000
+}
+
+/** Aceptada, todavía no pasó, pero faltan menos de 3 horas: ya no se puede cancelar. */
+export function yaNoSePuedeCancelar(solicitud, ahora = new Date()) {
+  const fecha = new Date(solicitud?.fechaPropuesta)
+  return solicitud?.estado === 'ACEPTADA' && fecha > ahora && !puedeCancelar(solicitud, ahora)
+}
+
+/** Aceptada y ya pasó: es una visita en la que tenía que estar. */
+export function visitaYaPaso(solicitud, ahora = new Date()) {
+  const fecha = new Date(solicitud?.fechaPropuesta)
+  return solicitud?.estado === 'ACEPTADA' && !Number.isNaN(fecha.getTime()) && fecha < ahora
+}
+
+/**
+ * Historial del solicitante para quien recibe el pedido.
+ * 0 de 0 → "Primera visita" · 5 de 6 → "Fue a 5 de 6 visitas"
+ */
+export function formatearHistorialAsistencia({ visitasPresentes = 0, visitasAusentes = 0 } = {}) {
+  const total = visitasPresentes + visitasAusentes
+  if (total === 0) return 'Primera visita en Alkilea'
+  return `Fue a ${visitasPresentes} de ${total} ${total === 1 ? 'visita' : 'visitas'}`
+}
+
+/** "2026-12-31T10:00:00" → "31/12/2026" (para avisos de bloqueo) */
+export function formatearFechaCorta(valor) {
+  const [anio, mes, dia] = String(valor ?? '').slice(0, 10).split('-')
+  return anio && mes && dia ? `${dia}/${mes}/${anio}` : null
 }
 
 // Hora en formato 24 h (15:00 y no 3:00 p. m.)

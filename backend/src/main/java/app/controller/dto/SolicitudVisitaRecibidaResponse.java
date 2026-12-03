@@ -15,17 +15,24 @@ public class SolicitudVisitaRecibidaResponse {
     private LocalDateTime fechaSolicitud;
     private LocalDateTime fechaPropuesta;
     private String observaciones;
+    private String asistencia; // PRESENTE | AUSENTE | null (sin marcar)
     private SolicitanteInfo solicitante;
     private PropiedadInfo propiedad;
 
     public static SolicitudVisitaRecibidaResponse from(SolicitudVisita solicitud) {
+        return from(solicitud, null);
+    }
+
+    /** @param historial asistencia del solicitante a todas sus visitas; null si no se calculó */
+    public static SolicitudVisitaRecibidaResponse from(SolicitudVisita solicitud, HistorialAsistenciaResponse historial) {
         SolicitudVisitaRecibidaResponse dto = new SolicitudVisitaRecibidaResponse();
         dto.id = solicitud.getId();
-        dto.estado = solicitud.getEstado().name();
+        dto.estado = solicitud.getEstadoVisible(); // CANCELADA si la canceló quien la pidió
+        dto.asistencia = solicitud.getAsistencia() != null ? solicitud.getAsistencia().name() : null;
         dto.fechaSolicitud = solicitud.getFechaSolicitud();
         dto.fechaPropuesta = solicitud.getFechaPropuesta();
         dto.observaciones = solicitud.getObservaciones();
-        dto.solicitante = SolicitanteInfo.from(solicitud.getUsuario());
+        dto.solicitante = SolicitanteInfo.from(solicitud.getUsuario(), historial);
         dto.propiedad = PropiedadInfo.from(solicitud.getPropiedad());
         return dto;
     }
@@ -35,6 +42,7 @@ public class SolicitudVisitaRecibidaResponse {
     public LocalDateTime getFechaSolicitud() { return fechaSolicitud; }
     public LocalDateTime getFechaPropuesta() { return fechaPropuesta; }
     public String getObservaciones() { return observaciones; }
+    public String getAsistencia() { return asistencia; }
     public SolicitanteInfo getSolicitante() { return solicitante; }
     public PropiedadInfo getPropiedad() { return propiedad; }
 
@@ -43,13 +51,20 @@ public class SolicitudVisitaRecibidaResponse {
         private String nombre;
         private String email;
         private String telefono;
+        // A cuántas visitas fue y a cuántas no, en toda la plataforma: ayuda a decidir si aceptar
+        private long visitasPresentes;
+        private long visitasAusentes;
 
-        static SolicitanteInfo from(Usuario usuario) {
+        static SolicitanteInfo from(Usuario usuario, HistorialAsistenciaResponse historial) {
             SolicitanteInfo info = new SolicitanteInfo();
             info.id = usuario.getId();
             info.nombre = usuario.getNombre();
             info.email = usuario.getEmail();
             info.telefono = usuario.getTelefono();
+            if (historial != null) {
+                info.visitasPresentes = historial.presentes();
+                info.visitasAusentes = historial.ausencias();
+            }
             return info;
         }
 
@@ -57,6 +72,8 @@ public class SolicitudVisitaRecibidaResponse {
         public String getNombre() { return nombre; }
         public String getEmail() { return email; }
         public String getTelefono() { return telefono; }
+        public long getVisitasPresentes() { return visitasPresentes; }
+        public long getVisitasAusentes() { return visitasAusentes; }
     }
 
     public static class PropiedadInfo {

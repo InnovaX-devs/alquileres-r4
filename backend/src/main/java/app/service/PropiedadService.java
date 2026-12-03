@@ -88,7 +88,12 @@ public class PropiedadService {
 
         ContactoPublicadorResponse contacto = resolverContacto(propiedad, emailAutenticado);
 
-        return PropiedadDetalleResponse.from(propiedad, contacto);
+        PropiedadDetalleResponse respuesta = PropiedadDetalleResponse.from(propiedad, contacto);
+        if (emailAutenticado != null) {
+            usuarioRepository.findByEmail(emailAutenticado)
+                    .ifPresent(usuario -> respuesta.setPropia(propiedad.esPublicadaPor(usuario)));
+        }
+        return respuesta;
     }
 
     private ContactoPublicadorResponse resolverContacto(Propiedad propiedad, String emailAutenticado) {
@@ -167,6 +172,12 @@ public class PropiedadService {
      */
     @Transactional(readOnly = true)
     public List<PropiedadDetalleResponse> listar(FiltrosPropiedad filtros) {
+        return listar(filtros, OrdenListado.RECIENTES);
+    }
+
+    /** Listado con filtros y orden (por defecto, las más recientes primero). */
+    @Transactional(readOnly = true)
+    public List<PropiedadDetalleResponse> listar(FiltrosPropiedad filtros, OrdenListado orden) {
         if (filtros == null) {
             filtros = FiltrosPropiedad.ninguno();
         }
@@ -179,8 +190,10 @@ public class PropiedadService {
         // Las alquiladas no se listan (siguen accesibles en el detalle, por ejemplo desde favoritos)
         List<Propiedad> propiedades = propiedadRepository.findAll(especificacion(filtros));
 
+        // Se ordena en memoria: el listado ya se trae completo
         return propiedades.stream()
                 .map(propiedad -> PropiedadDetalleResponse.from(propiedad, null))
+                .sorted((orden != null ? orden : OrdenListado.RECIENTES).comparador())
                 .toList();
     }
 

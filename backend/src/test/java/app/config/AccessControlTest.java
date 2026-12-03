@@ -3,10 +3,17 @@ package app.config;
 import app.geo.GeocodificacionService;
 import app.model.Rol;
 import app.model.Usuario;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import app.repository.UsuarioRepository;
 import app.service.AlertaService;
 import app.service.AuthService;
 import app.service.CompartirPropiedadService;
 import app.service.ConfirmacionEmailService;
+import app.service.RecuperarContrasenaService;
+import app.service.PerfilInmobiliariaService;
+import app.service.EliminarCuentaService;
+import app.service.ConversacionService;
 import app.service.FavoritoService;
 import app.service.GestionPropiedadService;
 import app.service.ImagenPropiedadService;
@@ -77,6 +84,47 @@ class AccessControlTest {
     @MockBean ResenaService resenaService;
     @MockBean UsuarioService usuarioService;
     @MockBean VisitaService visitaService;
+    // El filtro JWT busca el usuario y su rol en la base en cada pedido
+    @MockBean UsuarioRepository usuarioRepository;
+    @MockBean RecuperarContrasenaService recuperarContrasenaService;
+    @MockBean PerfilInmobiliariaService perfilInmobiliariaService;
+    @MockBean EliminarCuentaService eliminarCuentaService;
+    @MockBean ConversacionService conversacionService;
+
+    @BeforeEach
+    void usuariosDeLaBase() {
+        when(usuarioRepository.findByEmail("user@test.com")).thenReturn(Optional.of(usuarioCon("user@test.com", Rol.USER)));
+        when(usuarioRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(usuarioCon("admin@test.com", Rol.ADMIN)));
+        // Usuarios comunes cuyos tokens se arman a mano más abajo (sin rol o con un rol desconocido)
+        when(usuarioRepository.findByEmail("viejo@test.com")).thenReturn(Optional.of(usuarioCon("viejo@test.com", Rol.USER)));
+        when(usuarioRepository.findByEmail("raro@test.com")).thenReturn(Optional.of(usuarioCon("raro@test.com", Rol.USER)));
+    }
+
+    private static Usuario usuarioCon(String email, Rol rol) {
+        Usuario u = new Usuario();
+        u.setEmail(email);
+        u.setRol(rol);
+        return u;
+    }
+
+    // ── El usuario y el rol salen de la base, no del token ───────────────────
+
+    @Test
+    void tokenDeUnaCuentaBorradaDa401() throws Exception {
+        String token = jwtUtil.generateToken("borrado@test.com", Rol.USER);
+
+        mockMvc.perform(req("GET", "/favoritos").header("Authorization", bearer(token)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokenConRolAdminDeAlguienQueYaNoEsAdminDa403() throws Exception {
+        // El token dice ADMIN, pero en la base user@test.com es USER
+        String token = jwtUtil.generateToken("user@test.com", Rol.ADMIN);
+
+        mockMvc.perform(req("GET", "/resenas/denunciadas").header("Authorization", bearer(token)))
+                .andExpect(status().isForbidden());
+    }
 
     private MockHttpServletRequestBuilder req(String metodo, String path) {
         return request(HttpMethod.valueOf(metodo), path)
@@ -114,7 +162,10 @@ class AccessControlTest {
             "GET,/propiedades/1/resenas",
             "POST,/auth/login",
             "POST,/auth/register",
-            "POST,/auth/confirmar-email"
+            "POST,/auth/confirmar-email",
+            "POST,/auth/recuperar-contrasena",
+            "POST,/auth/restablecer-contrasena",
+            "GET,/inmobiliarias/1/perfil"
     })
     void publicosNoRequierenToken(String metodo, String path) throws Exception {
         int status = statusTrasSeguridad(req(metodo, path));
@@ -172,7 +223,18 @@ class AccessControlTest {
             "GET,/resenas/recibidas",
             "GET,/resenas/denunciadas",
             "POST,/resenas/1/ocultar",
-            "POST,/resenas/1/desestimar-denuncias"
+            "POST,/resenas/1/desestimar-denuncias",
+            "GET,/inmobiliarias/sin-verificar",
+            "DELETE,/usuarios/me",
+            "POST,/visitas/1/cancelar",
+            "PATCH,/visitas/1/asistencia",
+            "GET,/visitas/mi-asistencia",
+            "POST,/conversaciones",
+            "GET,/conversaciones",
+            "GET,/conversaciones/no-leidos",
+            "GET,/conversaciones/1/mensajes",
+            "POST,/conversaciones/1/mensajes",
+            "POST,/conversaciones/1/bloquear"
     })
     void privadosSinTokenDan401(String metodo, String path) throws Exception {
         mockMvc.perform(req(metodo, path))
@@ -328,7 +390,8 @@ class AccessControlTest {
     @CsvSource({
             "GET,/resenas/denunciadas",
             "POST,/resenas/1/ocultar",
-            "POST,/resenas/1/desestimar-denuncias"
+            "POST,/resenas/1/desestimar-denuncias",
+            "GET,/inmobiliarias/sin-verificar"
     })
     void moderarResenasComoUserDa403(String metodo, String path) throws Exception {
         String token = jwtUtil.generateToken("user@test.com", Rol.USER);
@@ -341,7 +404,8 @@ class AccessControlTest {
     @CsvSource({
             "GET,/resenas/denunciadas",
             "POST,/resenas/1/ocultar",
-            "POST,/resenas/1/desestimar-denuncias"
+            "POST,/resenas/1/desestimar-denuncias",
+            "GET,/inmobiliarias/sin-verificar"
     })
     void moderarResenasComoAdminTieneAcceso(String metodo, String path) throws Exception {
         String token = jwtUtil.generateToken("admin@test.com", Rol.ADMIN);

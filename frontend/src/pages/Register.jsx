@@ -8,7 +8,7 @@ import PantallaAcceso from '../components/PantallaAcceso'
 const PASSWORD_MIN = 8
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-// El backend todavía no valida estos campos, así que el formulario no deja enviar datos inválidos
+// Mismas reglas que valida el backend (RegisterRequest): así el error se ve antes de enviar
 function validar({ nombre, email, password, confirmacion }) {
   const errores = {}
   if (!nombre.trim()) errores.nombre = 'Ingresá tu nombre'

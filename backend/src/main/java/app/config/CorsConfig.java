@@ -1,5 +1,7 @@
 package app.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,10 +19,14 @@ import java.util.List;
  * CORS_ALLOWED_ORIGINS), separados por coma. Por defecto solo el front local de Vite.
  * Se aceptan comodines para las previews del hosting, por ejemplo:
  *
- *   CORS_ALLOWED_ORIGINS=https://alquileres-r4.vercel.app,https://*.vercel.app
+ *   CORS_ALLOWED_ORIGINS=https://alquileres-r4.vercel.app,https://alquileres-r4-*.vercel.app
+ *
+ * Un comodín pegado al dominio (https://*.vercel.app) permitiría cualquier app de Vercel: se avisa en el log.
  */
 @Configuration
 public class CorsConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(CorsConfig.class);
 
     private final List<String> origenesPermitidos;
 
@@ -30,6 +36,10 @@ public class CorsConfig {
                 .map(origen -> origen.endsWith("/") ? origen.substring(0, origen.length() - 1) : origen)
                 .filter(origen -> !origen.isEmpty())
                 .toList();
+        origenesPermitidos.stream()
+                .filter(origen -> origen.contains("://*."))
+                .forEach(origen -> log.warn("CORS: el origen {} permite cualquier subdominio de ese sitio. "
+                        + "Usá algo como https://<proyecto>-*.vercel.app", origen));
     }
 
     @Bean

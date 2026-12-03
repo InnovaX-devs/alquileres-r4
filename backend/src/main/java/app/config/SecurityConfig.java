@@ -49,6 +49,8 @@ public class SecurityConfig {
                 // Confirmar el email con el enlace que llega por correo: no hace falta estar logueado (issue #108).
                 // El reenvío (/auth/reenviar-confirmacion) sí pide token: cae en anyRequest().authenticated()
                 .requestMatchers(HttpMethod.POST, "/auth/confirmar-email").permitAll()
+                // Recuperar la contraseña: quien la olvidó no tiene sesión
+                .requestMatchers(HttpMethod.POST, "/auth/recuperar-contrasena", "/auth/restablecer-contrasena").permitAll()
                 // /propiedades/mias va antes que /{id}: si no, ese patrón la volvería pública (issue #55)
                 .requestMatchers(HttpMethod.GET, "/propiedades/mias").authenticated()
                 .requestMatchers(HttpMethod.GET, "/propiedades", "/propiedades/{id}").permitAll()
@@ -59,7 +61,10 @@ public class SecurityConfig {
                 // /error: el contenedor redirige ahí cuando un controller devuelve 403/404/409...
                 // Si estuviera protegido, esos errores se verían como 401.
                 .requestMatchers("/error").permitAll()
-                // Solo ADMIN: verificar inmobiliarias (issue #61)
+                // Perfil público de una inmobiliaria: datos, puntuación y propiedades
+                .requestMatchers(HttpMethod.GET, "/inmobiliarias/{id}/perfil").permitAll()
+                // Solo ADMIN: verificar inmobiliarias (issue #61) y ver las que faltan verificar
+                .requestMatchers(HttpMethod.GET, "/inmobiliarias/sin-verificar").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/inmobiliarias/{id}/verificacion").hasRole("ADMIN")
                 // Solo ADMIN: moderar reseñas denunciadas (issue #155). Denunciar solo pide sesión.
                 .requestMatchers(HttpMethod.GET, "/resenas/denunciadas").hasRole("ADMIN")

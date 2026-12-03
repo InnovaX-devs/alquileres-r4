@@ -1,5 +1,7 @@
 package app.config;
 
+import app.model.Rol;
+import app.repository.UsuarioRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,13 +15,20 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 
+/**
+ * Autentica con el JWT del header Authorization. El token solo dice quién es: el usuario y su rol se
+ * buscan en la base en cada pedido. Así, si se borra la cuenta o se le saca el rol de ADMIN, deja de
+ * tener acceso en el siguiente pedido y no cuando vence el token.
+ */
 @Component
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
+    private final UsuarioRepository usuarioRepository;
 
-    public JwtFilter(JwtUtil jwtUtil) {
+    public JwtFilter(JwtUtil jwtUtil, UsuarioRepository usuarioRepository) {
         this.jwtUtil = jwtUtil;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Override
@@ -34,14 +43,14 @@ public class JwtFilter extends OncePerRequestFilter {
             String token = authHeader.substring(7);
 
             if (jwtUtil.isTokenValid(token)) {
-                String email = jwtUtil.extractEmail(token);
-                String authority = "ROLE_" + jwtUtil.extractRol(token).name();
-
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(
-                                email, null, List.of(new SimpleGrantedAuthority(authority)));
-
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                // Usuario inexistente (cuenta borrada): queda sin autenticar -> 401 en lo privado
+                usuarioRepository.findByEmail(jwtUtil.extractEmail(token)).ifPresent(usuario -> {
+                    Rol rol = usuario.getRol() != null ? usuario.getRol() : Rol.USER;
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(usuario.getEmail(), null,
+                                    List.of(new SimpleGrantedAuthority("ROLE_" + rol.name())));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                });
             }
         }
 

@@ -14,4 +14,7 @@ public interface TokenConfirmacionEmailRepository extends JpaRepository<TokenCon
 
     /** Borra los enlaces sin usar del usuario: al pedir uno nuevo, los anteriores dejan de servir. */
     void deleteByUsuarioIdAndUsadoEnIsNull(Long usuarioId);
+
+    /** Al eliminar la cuenta. */
+    void deleteByUsuarioId(Long usuarioId);
 }

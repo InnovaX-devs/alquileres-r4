@@ -54,6 +54,11 @@ export default function Login() {
           Cuenta creada. Ya podés ingresar. Te mandamos un email para que confirmes tu cuenta.
         </Aviso>
       )}
+      {estado.contrasenaCambiada && (
+        <Aviso tipo="exito" className="mb-4">
+          Listo, tu contraseña se cambió. Ya podés ingresar con la nueva.
+        </Aviso>
+      )}
       {estado.sesionExpirada && (
         <Aviso tipo="advertencia" className="mb-4">
           Tu sesión expiró. Volvé a ingresar.
@@ -79,6 +84,16 @@ export default function Login() {
         />
 
         {error && <Aviso tipo="error">{error}</Aviso>}
+
+        <p className="-mt-1 text-right text-sm">
+          <Link
+            to="/recuperar-contrasena"
+            state={{ email: email.trim() }}
+            className="font-bold text-rio-600 hover:text-gray-900"
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </p>
 
         <Button type="submit" cargando={enviando} anchoCompleto>
           {enviando ? 'Ingresando...' : 'Ingresar'}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useVisitasPendientes } from '../hooks/useVisitasPendientes'
+import { useMensajesNoLeidos } from '../hooks/useMensajesNoLeidos'
 import logoAlkilea from '../assets/alkilea-wordmark-petroleo.svg'
 
 // Barra clara sobre el fondo arena: links en gris, el activo en negrita petróleo y Publicar en un botón petróleo
@@ -37,7 +38,7 @@ function Contador({ cantidad }) {
 }
 
 /** Links de la barra. Se usan dos veces: en fila (escritorio) y en columna (menú del celular). */
-function Links({ claseLink, clasePublicar, claseSalir, estaAutenticado, usuario, pendientes, onSalir, enAcceso }) {
+function Links({ claseLink, clasePublicar, claseSalir, estaAutenticado, usuario, pendientes, noLeidos, onSalir, enAcceso }) {
   return (
     <>
       {enAcceso ? (
@@ -72,6 +73,18 @@ function Links({ claseLink, clasePublicar, claseSalir, estaAutenticado, usuario,
               <Contador cantidad={pendientes} />
             </span>
           </NavLink>
+          <NavLink
+            to="/mensajes"
+            className={claseLink}
+            aria-label={noLeidos > 0 ? `Mensajes, ${noLeidos} sin leer` : undefined}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              Mensajes
+              <Contador cantidad={noLeidos} />
+            </span>
+          </NavLink>
+          {/* Panel de administración: solo para ADMIN (la seguridad real está en el back) */}
+          {usuario?.rol === 'ADMIN' && <NavLink to="/admin" className={claseLink}>Admin</NavLink>}
           <NavLink to="/perfil" className={claseLink}>
             <span className="block max-w-[12rem] truncate">{usuario?.nombre || 'Mi perfil'}</span>
           </NavLink>
@@ -101,6 +114,7 @@ export default function Navbar() {
   const location = useLocation()
   const { estaAutenticado, usuario, logout } = useAuth()
   const pendientes = useVisitasPendientes()
+  const noLeidos = useMensajesNoLeidos()
   const [abierto, setAbierto] = useState(false)
 
   // El menú se cierra al cambiar de página (también con el botón atrás del navegador)
@@ -127,8 +141,8 @@ export default function Navbar() {
   }
 
   // En las pantallas de ingreso y registro no se ofrece "Iniciar sesión" (ya se está ahí)
-  const enAcceso = ['/login', '/registro'].includes(location.pathname)
-  const propsLinks = { estaAutenticado, usuario, pendientes, onSalir: cerrarSesion, enAcceso }
+  const enAcceso = ['/login', '/registro', '/recuperar-contrasena', '/restablecer-contrasena'].includes(location.pathname)
+  const propsLinks = { estaAutenticado, usuario, pendientes, noLeidos, onSalir: cerrarSesion, enAcceso }
 
   return (
     <header>
@@ -164,7 +178,7 @@ export default function Navbar() {
               )}
             </svg>
             {/* Aviso de visitas pendientes también con el menú cerrado */}
-            {!abierto && pendientes > 0 && (
+            {!abierto && (pendientes > 0 || noLeidos > 0) && (
               <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-sol-400 ring-2 ring-gray-100" />
             )}
           </button>

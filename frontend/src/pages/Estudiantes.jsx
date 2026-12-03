@@ -4,6 +4,9 @@ import TarjetaPropiedad from '../components/TarjetaPropiedad'
 import FiltrosEstudiantes from '../components/FiltrosEstudiantes'
 import { ErrorConReintento, Vacio } from '../components/EstadoCarga'
 import { Button } from '../components/ui'
+import SelectorOrden from '../components/SelectorOrden'
+import VerMas from '../components/VerMas'
+import { CLAVE_ORDEN, TARJETAS_POR_TANDA, esOrdenValido } from '../utils/orden'
 import { useAuth } from '../hooks/useAuth'
 import { listarPropiedadesEstudiantes } from '../services/propiedades'
 import { CLAVES_FILTROS_ESTUDIANTES, POCAS_PUBLICACIONES, hayFiltrosEstudiantes } from '../utils/estudiantes'
@@ -60,6 +63,10 @@ export default function Estudiantes() {
     return Object.fromEntries(CLAVES_FILTROS_ESTUDIANTES.map((clave) => [clave, params.get(clave) ?? '']))
   }, [consulta])
   const conFiltros = hayFiltrosEstudiantes(filtros)
+  const orden = useMemo(() => {
+    const valor = new URLSearchParams(consulta).get(CLAVE_ORDEN) ?? ''
+    return esOrdenValido(valor) ? valor : ''
+  }, [consulta])
 
   const [resultado, setResultado] = useState(null)
   const [intento, setIntento] = useState(0)
@@ -67,7 +74,7 @@ export default function Estudiantes() {
 
   useEffect(() => {
     let cancelado = false
-    listarPropiedadesEstudiantes(filtros)
+    listarPropiedadesEstudiantes(filtros, orden)
       .then((datos) => {
         if (!cancelado) setResultado({ clave, propiedades: datos ?? [], error: null })
       })
@@ -77,7 +84,7 @@ export default function Estudiantes() {
     return () => {
       cancelado = true
     }
-  }, [filtros, clave])
+  }, [filtros, orden, clave])
 
   const cargando = !resultado || resultado.clave !== clave
   const propiedades = cargando ? [] : resultado.propiedades
@@ -89,8 +96,19 @@ export default function Estudiantes() {
       const valor = String(nuevos[c] ?? '').trim()
       if (valor !== '') params.set(c, valor)
     }
+    if (orden) params.set(CLAVE_ORDEN, orden)
     setSearchParams(params)
   }
+
+  const cambiarOrden = (valor) => {
+    const params = new URLSearchParams(consulta)
+    if (valor) params.set(CLAVE_ORDEN, valor)
+    else params.delete(CLAVE_ORDEN)
+    setSearchParams(params)
+  }
+
+  const [tandas, setTandas] = useState({ consulta, cantidad: 1 })
+  const cantidadTandas = tandas.consulta === consulta ? tandas.cantidad : 1
 
   let contenido
   if (cargando) {
@@ -113,14 +131,21 @@ export default function Estudiantes() {
       />
     )
   } else if (propiedades.length > 0) {
+    const visibles = propiedades.slice(0, cantidadTandas * TARJETAS_POR_TANDA)
     contenido = (
-      <ul className={grilla}>
-        {propiedades.map((propiedad) => (
-          <li key={propiedad.id}>
-            <TarjetaPropiedad propiedad={propiedad} paraEstudiantes />
-          </li>
-        ))}
-      </ul>
+      <>
+        <ul className={grilla}>
+          {visibles.map((propiedad) => (
+            <li key={propiedad.id}>
+              <TarjetaPropiedad propiedad={propiedad} paraEstudiantes />
+            </li>
+          ))}
+        </ul>
+        <VerMas
+          restantes={propiedades.length - visibles.length}
+          onVerMas={() => setTandas({ consulta, cantidad: cantidadTandas + 1 })}
+        />
+      </>
     )
   }
 
@@ -159,11 +184,14 @@ export default function Estudiantes() {
         <FiltrosEstudiantes valores={filtros} onAplicar={aplicarFiltros} />
       </div>
 
-      <h2 className="mb-7 mt-16 text-[30px] font-bold tracking-[-0.03em]">
-        {cantidad === null
-          ? 'Alojamientos para estudiantes'
-          : `${cantidad} ${cantidad === 1 ? 'alojamiento disponible' : 'alojamientos disponibles'}`}
-      </h2>
+      <div className="mb-7 mt-16 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <h2 className="text-[30px] font-bold tracking-[-0.03em]">
+          {cantidad === null
+            ? 'Alojamientos para estudiantes'
+            : `${cantidad} ${cantidad === 1 ? 'alojamiento disponible' : 'alojamientos disponibles'}`}
+        </h2>
+        {cantidad > 1 && <SelectorOrden valor={orden} onCambiar={cambiarOrden} id="orden-estudiantes" />}
+      </div>
       {contenido}
       {pocas && <InvitacionPublicar estaAutenticado={estaAutenticado} />}
     </div>

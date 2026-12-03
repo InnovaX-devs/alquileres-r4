@@ -33,6 +33,12 @@ public class PropiedadDetalleResponse {
     private String requisitosIngreso;
     private LocalDate disponibleDesde; // null = disponible ya
     private ContactoPublicadorResponse contacto; // null si no está verificado
+    // Inmobiliaria que la publica, para enlazar a su perfil público. Su nombre no es un dato de contacto:
+    // se muestra a todos. null si la publicó un particular.
+    private Long inmobiliariaId;
+    private String inmobiliariaNombre;
+    // La publicó quien la está viendo (solo en el detalle): no se le ofrece escribirse a sí mismo
+    private boolean propia;
     private List<String> imagenes;
     // Ubicación (issue #140). En público es aproximada: el centro de una celda de ~170 m, con
     // radioMetros para dibujar el círculo. Para el publicador es la exacta y radioMetros es null.
@@ -98,6 +104,10 @@ public class PropiedadDetalleResponse {
         dto.requisitosIngreso = propiedad.getRequisitosIngreso();
         dto.disponibleDesde = propiedad.getDisponibleDesde();
         dto.contacto = contacto;
+        if (propiedad.getInmobiliaria() != null) {
+            dto.inmobiliariaId = propiedad.getInmobiliaria().getId();
+            dto.inmobiliariaNombre = propiedad.getInmobiliaria().getNombre();
+        }
         dto.estado = propiedad.getEstado().name();
         dto.tipoAlojamiento = propiedad.getTipoAlojamiento() != null ? propiedad.getTipoAlojamiento().name() : null;
         dto.amoblado = propiedad.getAmoblado();
@@ -140,6 +150,10 @@ public class PropiedadDetalleResponse {
     public String getRequisitosIngreso() { return requisitosIngreso; }
     public LocalDate getDisponibleDesde() { return disponibleDesde; }
     public ContactoPublicadorResponse getContacto() { return contacto; }
+    public boolean isPropia() { return propia; }
+    public void setPropia(boolean propia) { this.propia = propia; }
+    public Long getInmobiliariaId() { return inmobiliariaId; }
+    public String getInmobiliariaNombre() { return inmobiliariaNombre; }
     public List<String> getImagenes() { return imagenes; }
     public Double getLatitud() { return latitud; }
     public Double getLongitud() { return longitud; }

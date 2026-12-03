@@ -74,6 +74,13 @@ public class InmobiliariaController {
         return ApiResponse.ok("Miembro quitado", null);
     }
 
+    /** Inmobiliarias que faltan verificar (solo ADMIN): panel de administración. */
+    @GetMapping("/sin-verificar")
+    public ResponseEntity<ApiResponse<java.util.List<InmobiliariaResponse>>> listarSinVerificar() {
+        return ApiResponse.ok("Inmobiliarias sin verificar",
+                inmobiliariaService.listarSinVerificar().stream().map(InmobiliariaResponse::from).toList());
+    }
+
     /** Verifica o quita la verificación de la inmobiliaria (solo ADMIN de la plataforma). */
     @PatchMapping("/{id}/verificacion")
     public ResponseEntity<ApiResponse<InmobiliariaResponse>> cambiarVerificacion(@PathVariable Long id,

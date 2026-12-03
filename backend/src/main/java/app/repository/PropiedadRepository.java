@@ -14,6 +14,9 @@ public interface PropiedadRepository extends JpaRepository<Propiedad, Long>, Jpa
     /** Propiedades que el usuario publicó como particular (sin inmobiliaria). */
     List<Propiedad> findByUsuarioIdAndInmobiliariaIsNullOrderByIdDesc(Long usuarioId);
 
+    /** Propiedades de una inmobiliaria, de la más nueva a la más vieja (perfil público). */
+    List<Propiedad> findByInmobiliariaIdOrderByIdDesc(Long inmobiliariaId);
+
     /**
      * Propiedades que el usuario publicó como particular más todas las de su inmobiliaria
      * (mismo criterio que Propiedad#esPublicadaPor).

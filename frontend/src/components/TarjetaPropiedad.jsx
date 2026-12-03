@@ -22,11 +22,14 @@ function SinFoto() {
   )
 }
 
-/** "Marta · dueño directo" o el nombre de la inmobiliaria. Solo si el listado trae el contacto. */
-function Publicador({ contacto, tono }) {
-  const nombre = contacto?.nombre?.trim()
+/**
+ * "Marta · dueño directo" o el nombre de la inmobiliaria. El de la inmobiliaria viene siempre en el
+ * listado (inmobiliariaNombre); el de un particular, solo si el listado trae el contacto.
+ */
+function Publicador({ contacto, inmobiliariaNombre, tono }) {
+  const nombre = (inmobiliariaNombre ?? contacto?.nombre)?.trim()
   if (!nombre) return null
-  const texto = contacto.tipo === 'INMOBILIARIA' ? nombre : `${nombre} · dueño directo`
+  const texto = inmobiliariaNombre || contacto?.tipo === 'INMOBILIARIA' ? nombre : `${nombre} · dueño directo`
   return (
     <p className="mt-3.5 flex items-center gap-2 text-sm text-gray-600">
       <span
@@ -158,7 +161,7 @@ export default function TarjetaPropiedad({
           </p>
         )}
 
-        <Publicador contacto={propiedad.contacto} tono={tono} />
+        <Publicador contacto={propiedad.contacto} inmobiliariaNombre={propiedad.inmobiliariaNombre} tono={tono} />
       </Link>
       <BotonCompartir
         propiedad={propiedad}

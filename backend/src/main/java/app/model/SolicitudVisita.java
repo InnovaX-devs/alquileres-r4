@@ -34,6 +34,23 @@ public class SolicitudVisita {
 
     private String observaciones;
 
+    /**
+     * Cuándo la canceló quien la pidió; null = no se canceló. Es un campo aparte y no un estado más
+     * porque la columna estado tiene en la base una restricción con los valores del enum, que
+     * ddl-auto=update no actualiza: un estado nuevo fallaría en producción.
+     */
+    private LocalDateTime canceladaEn;
+
+    /** Lo marca el publicador después de la fecha de una visita aceptada; null = sin marcar. */
+    @Enumerated(EnumType.STRING)
+    private Asistencia asistencia;
+
+    private LocalDateTime asistenciaMarcadaEn;
+
+    /** Ya se le mandó el email para que deje la reseña después de la visita (se manda una sola vez). */
+    @Column(columnDefinition = "boolean default false")
+    private boolean recordatorioResenaEnviado = false;
+
     @PrePersist
     protected void onCreate() {
         this.fechaSolicitud = LocalDateTime.now();
@@ -55,6 +72,22 @@ public class SolicitudVisita {
 
     public EstadoSolicitud getEstado() { return estado; }
     public void setEstado(EstadoSolicitud estado) { this.estado = estado; }
+
+    public LocalDateTime getCanceladaEn() { return canceladaEn; }
+    public void setCanceladaEn(LocalDateTime canceladaEn) { this.canceladaEn = canceladaEn; }
+    public boolean estaCancelada() { return canceladaEn != null; }
+
+    public Asistencia getAsistencia() { return asistencia; }
+    public void setAsistencia(Asistencia asistencia) { this.asistencia = asistencia; }
+
+    public LocalDateTime getAsistenciaMarcadaEn() { return asistenciaMarcadaEn; }
+    public void setAsistenciaMarcadaEn(LocalDateTime asistenciaMarcadaEn) { this.asistenciaMarcadaEn = asistenciaMarcadaEn; }
+
+    /** Estado para mostrar: CANCELADA si la canceló quien la pidió; si no, el estado guardado. */
+    public String getEstadoVisible() { return estaCancelada() ? "CANCELADA" : estado.name(); }
+
+    public boolean isRecordatorioResenaEnviado() { return recordatorioResenaEnviado; }
+    public void setRecordatorioResenaEnviado(boolean enviado) { this.recordatorioResenaEnviado = enviado; }
 
     public String getObservaciones() { return observaciones; }
     public void setObservaciones(String observaciones) { this.observaciones = observaciones; }

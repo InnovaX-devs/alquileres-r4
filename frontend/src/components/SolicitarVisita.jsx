@@ -27,7 +27,8 @@ export default function SolicitarVisita({ propiedadId, tituloPropiedad }) {
     listarMisVisitas()
       .then((mias) => {
         if (cancelado) return
-        const solicitud = (mias ?? []).find((s) => s.propiedadId === propiedadId) ?? null
+        // Las canceladas no cuentan: se puede volver a pedir
+        const solicitud = (mias ?? []).find((s) => s.propiedadId === propiedadId && s.estado !== 'CANCELADA') ?? null
         setExistente({ token, solicitud })
       })
       .catch(() => {
