@@ -6,6 +6,7 @@ import { esResidencia } from '../utils/alojamiento'
 import { errorPlazas } from '../utils/formularioPropiedad'
 import { useToast } from '../hooks/useToast'
 import { Button, CLASES_CARD, Input, Modal } from '../components/ui'
+import { esVenta } from '../utils/operacion'
 
 const grilla = 'grid gap-6 sm:grid-cols-2 lg:grid-cols-3'
 
@@ -27,7 +28,7 @@ function ConfirmarEliminar({ propiedad, eliminando, onConfirmar, onCerrar }) {
         <p className="font-bold">No se puede deshacer.</p>
         {propiedad.estado !== 'ALQUILADA' && (
           <p className="text-sm text-gray-600">
-            Si solo la alquilaste, mejor marcala como alquilada: deja de mostrarse y la podés volver a publicar.
+            Si solo la alquilaste o la vendiste, mejor marcala así: deja de mostrarse y la podés volver a publicar.
           </p>
         )}
       </div>
@@ -97,7 +98,7 @@ function Acciones({ propiedad, ocupada, onCambiarEstado, onEliminar }) {
         Editar
       </Button>
       <Button variante="suave" tamanio="sm" onClick={onCambiarEstado} cargando={ocupada === 'estado'} disabled={!!ocupada}>
-        {alquilada ? 'Volver a publicar' : 'Marcar como alquilada'}
+        {alquilada ? 'Volver a publicar' : esVenta(propiedad) ? 'Marcar como vendida' : 'Marcar como alquilada'}
       </Button>
       <Button variante="peligroSuave" tamanio="sm" onClick={onEliminar} disabled={!!ocupada}>
         Eliminar
@@ -143,7 +144,7 @@ export default function MisPropiedades() {
       reemplazar(propiedad.id, (lista) => lista.map((p) => (p.id === propiedad.id ? actualizada : p)))
       toast.exito(
         nuevo === 'ALQUILADA'
-          ? 'Listo, la marcaste como alquilada. Ya no aparece en el listado.'
+          ? `Listo, la marcaste como ${esVenta(propiedad) ? 'vendida' : 'alquilada'}. Ya no aparece en el listado.`
           : 'Listo, la propiedad volvió a estar publicada.',
       )
     } catch (e) {

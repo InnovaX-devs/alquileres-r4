@@ -79,7 +79,8 @@ public class CompartirPropiedadService {
 
         List<String> partes = new ArrayList<>();
         String precio = formatearPrecio(propiedad.getPrecio(), propiedad.getMoneda());
-        partes.add(propiedad.getPrecio() != null ? precio + " por mes" : precio);
+        // En una venta el precio es el total, no por mes
+        partes.add(propiedad.getPrecio() != null && !propiedad.esVenta() ? precio + " por mes" : precio);
         if (ubicacion != null) partes.add(ubicacion);
         String habitaciones = formatearHabitaciones(propiedad.getHabitaciones());
         if (habitaciones != null) partes.add(habitaciones);
@@ -87,7 +88,7 @@ public class CompartirPropiedadService {
 
         String descripcion = String.join(" · ", partes);
         if (propiedad.getEstado() == EstadoPropiedad.ALQUILADA) {
-            descripcion = "Ya alquilada · " + descripcion;
+            descripcion = (propiedad.esVenta() ? "Ya vendida · " : "Ya alquilada · ") + descripcion;
         } else if (propiedad.estaSinPlazas()) {
             descripcion = "Sin plazas por ahora · " + descripcion;
         }

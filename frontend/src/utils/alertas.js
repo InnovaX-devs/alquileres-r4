@@ -5,13 +5,15 @@
 // alcanza) y la moneda cuando hay precio.
 
 import { formatearPrecio } from './propiedad'
+import { ALQUILER, CLAVE_OPERACION, VENTA, operacionDesde } from './operacion'
 
 const LARGO_MAXIMO = 255 // columna VARCHAR(255)
 const ENTERO_MAXIMO = 2_147_483_647 // Integer de Java
 
 export const CLAVES_ALERTA = ['precioMin', 'precioMax', 'moneda', 'habitacionesMin', 'calle']
 
-export const ALERTA_VACIA = Object.fromEntries(CLAVES_ALERTA.map((clave) => [clave, '']))
+// La operación no es un criterio más: siempre tiene valor (alquiler por defecto)
+export const ALERTA_VACIA = { ...Object.fromEntries(CLAVES_ALERTA.map((clave) => [clave, ''])), [CLAVE_OPERACION]: ALQUILER }
 
 export const SIN_CRITERIOS = 'Completá al menos un criterio: precio, habitaciones o calle'
 
@@ -19,7 +21,10 @@ const vacio = (valor) => String(valor ?? '').trim() === ''
 
 /** Valores iniciales desde la URL (?precioMax=500000&moneda=ARS), por ejemplo los filtros del listado. */
 export function alertaDesdeParametros(searchParams) {
-  return Object.fromEntries(CLAVES_ALERTA.map((clave) => [clave, searchParams.get(clave) ?? '']))
+  return {
+    ...Object.fromEntries(CLAVES_ALERTA.map((clave) => [clave, searchParams.get(clave) ?? ''])),
+    [CLAVE_OPERACION]: operacionDesde(searchParams.get(CLAVE_OPERACION)),
+  }
 }
 
 function errorPrecio(valor) {
@@ -68,6 +73,7 @@ export function validarAlerta(datos) {
 export function armarAlertaRequest(datos) {
   const numeroONull = (valor) => (vacio(valor) ? null : Number(valor))
   return {
+    tipoOperacion: datos.tipoOperacion === VENTA ? VENTA : ALQUILER,
     precioMin: numeroONull(datos.precioMin),
     precioMax: numeroONull(datos.precioMax),
     moneda: vacio(datos.moneda) ? null : datos.moneda,
@@ -100,8 +106,9 @@ export function erroresDelBackend(detalles = []) {
 }
 
 /** Resumen legible de una alerta (respuesta del backend): ["Hasta $ 500.000", "2+ habitaciones", ...] */
-export function describirAlerta({ precioMin, precioMax, moneda, habitacionesMin, calle }) {
-  const partes = []
+export function describirAlerta({ tipoOperacion, precioMin, precioMax, moneda, habitacionesMin, calle }) {
+  // Las alertas viejas llegan como ALQUILER (el back completa el dato)
+  const partes = [tipoOperacion === VENTA ? 'Para comprar' : 'Para alquilar']
   const tieneMin = precioMin !== null && precioMin !== undefined
   const tieneMax = precioMax !== null && precioMax !== undefined
   if (tieneMin && tieneMax) {

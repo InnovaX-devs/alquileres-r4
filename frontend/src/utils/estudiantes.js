@@ -1,6 +1,7 @@
 // Sección Estudiantes (#150): filtros, listado por defecto y lo que se destaca en las tarjetas.
 import { GARANTIAS, SIN_GARANTIA, TIPOS_ALOJAMIENTO } from './alojamiento'
 import { compararPorOrden } from './orden'
+import { ALQUILER } from './operacion'
 
 // Filtros de la sección (viven en la URL, como en el inicio). tipoAlojamiento y garantia son listas
 // separadas por coma, que es como las acepta GET /propiedades (#147).
@@ -48,7 +49,8 @@ export const TEXTO_POR_DEFECTO =
  * @returns {{ filtros: object, soloHastaUnaHabitacion: boolean }[]}
  */
 export function consultasEstudiantes(filtros) {
-  const comunes = { ...filtros }
+  // Estudiantes es solo alquileres: las ventas no entran
+  const comunes = { ...filtros, tipoOperacion: ALQUILER }
   if (aLista(filtros.tipoAlojamiento).length > 0) {
     return [{ filtros: comunes, soloHastaUnaHabitacion: false }]
   }

@@ -24,6 +24,7 @@ import {
   formatearPrecio,
   formatearUbicacion,
 } from '../utils/propiedad'
+import { esVenta, textoNoDisponible } from '../utils/operacion'
 
 function VolverAlListado() {
   return (
@@ -161,7 +162,9 @@ export default function PropiedadDetalle() {
     incluye,
     reglas,
   } = propiedad
+  // "alquilada" = ya no disponible: en una venta se muestra como vendida
   const alquilada = estado === 'ALQUILADA'
+  const venta = esVenta(propiedad)
   const completa = !alquilada && sinPlazas(propiedad)
 
   const baja = alquilada ? null : formatearBajaPrecio(propiedad)
@@ -194,7 +197,7 @@ export default function PropiedadDetalle() {
       )}
 
       {alquilada && (
-        <Aviso tipo="advertencia" titulo="Esta propiedad ya fue alquilada" className="mt-4">
+        <Aviso tipo="advertencia" titulo={venta ? 'Esta propiedad ya fue vendida' : 'Esta propiedad ya fue alquilada'} className="mt-4">
           La publicación queda visible como referencia, pero ya no recibe pedidos de visita.
         </Aviso>
       )}
@@ -232,7 +235,7 @@ export default function PropiedadDetalle() {
                   </p>
                 )}
                 <p className="mt-2 font-display text-[15px] text-gray-600 tabular-nums">
-                  por mes
+                  {venta ? 'precio de venta' : 'por mes'}
                   {expensas > 0 && `, + ${formatearPrecio(expensas, moneda)} de expensas`}
                   {expensas === 0 && ', sin expensas'}
                 </p>
@@ -246,7 +249,7 @@ export default function PropiedadDetalle() {
             <div className="mt-5">
               {alquilada ? (
                 <p className="rounded-xl bg-gray-100 px-4 py-3 text-center text-[15px] font-bold text-gray-600">
-                  Alquilada
+                  {textoNoDisponible(propiedad)}
                 </p>
               ) : (
                 <SolicitarVisita propiedadId={propiedad.id} tituloPropiedad={titulo} />

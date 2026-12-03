@@ -45,7 +45,8 @@ public class PropiedadDetalleResponse {
     private Double latitud;
     private Double longitud;
     private Integer radioMetros;
-    private String estado; // DISPONIBLE | ALQUILADA
+    private String estado; // DISPONIBLE | ALQUILADA (en una venta, ALQUILADA = vendida)
+    private String tipoOperacion; // ALQUILER | VENTA
     // Datos de alojamiento para estudiantes (issue #147). null = no informado.
     private String tipoAlojamiento;
     private Boolean amoblado;
@@ -109,6 +110,7 @@ public class PropiedadDetalleResponse {
             dto.inmobiliariaNombre = propiedad.getInmobiliaria().getNombre();
         }
         dto.estado = propiedad.getEstado().name();
+        dto.tipoOperacion = propiedad.getTipoOperacion().name();
         dto.tipoAlojamiento = propiedad.getTipoAlojamiento() != null ? propiedad.getTipoAlojamiento().name() : null;
         dto.amoblado = propiedad.getAmoblado();
         dto.serviciosIncluidos = propiedad.getServiciosIncluidos();
@@ -159,6 +161,7 @@ public class PropiedadDetalleResponse {
     public Double getLongitud() { return longitud; }
     public Integer getRadioMetros() { return radioMetros; }
     public String getEstado() { return estado; }
+    public String getTipoOperacion() { return tipoOperacion; }
     public String getTipoAlojamiento() { return tipoAlojamiento; }
     public Boolean getAmoblado() { return amoblado; }
     public Boolean getServiciosIncluidos() { return serviciosIncluidos; }

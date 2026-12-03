@@ -7,6 +7,7 @@ import { TEXTO_SIN_PLAZAS, sinPlazas } from '../utils/alojamiento'
 import { destacadosEstudiante } from '../utils/estudiantes'
 import { disponibleYa, formatearDisponibilidad } from '../utils/disponibilidad'
 import { formatearBajaPrecio, formatearHabitaciones, formatearPrecio, formatearUbicacion } from '../utils/propiedad'
+import { esVenta, textoNoDisponible } from '../utils/operacion'
 
 // Fondo de la foto mientras carga o si no hay: alterna coral, verde agua y arena
 const TONOS_FOTO = ['bg-sol-200', 'bg-rio-100', 'bg-gray-200']
@@ -71,7 +72,8 @@ export default function TarjetaPropiedad({
   const { id, titulo, precio, moneda, expensas, habitaciones, metrosCuadrados, imagenes, estado, disponibleDesde } = propiedad
   const alquilada = estado === 'ALQUILADA'
   const completa = !alquilada && sinPlazas(propiedad)
-  const cartel = alquilada ? 'Alquilada' : completa ? TEXTO_SIN_PLAZAS : null
+  // "Alquilada" o "Vendida"; las ventas disponibles llevan "En venta" para no confundirlas con alquileres
+  const cartel = alquilada ? textoNoDisponible(propiedad) : completa ? TEXTO_SIN_PLAZAS : esVenta(propiedad) ? 'En venta' : null
   const foto = imagenes?.[0]
   const [fotoRota, setFotoRota] = useState(false)
 

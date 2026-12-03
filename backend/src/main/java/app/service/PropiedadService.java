@@ -9,6 +9,7 @@ import app.model.Garantia;
 import app.model.Moneda;
 import app.model.Propiedad;
 import app.model.TipoAlojamiento;
+import app.model.TipoOperacion;
 import app.model.Usuario;
 import app.repository.PropiedadRepository;
 import app.repository.UsuarioRepository;
@@ -209,6 +210,13 @@ public class PropiedadService {
             predicados.add(cb.or(cb.isNull(root.get("estado")),
                     cb.equal(root.get("estado"), EstadoPropiedad.DISPONIBLE)));
 
+            // Alquiler incluye las publicadas antes de las ventas, que no tienen tipo
+            if (f.tipoOperacion() == TipoOperacion.ALQUILER) {
+                predicados.add(cb.or(cb.isNull(root.get("tipoOperacion")),
+                        cb.equal(root.get("tipoOperacion"), TipoOperacion.ALQUILER)));
+            } else if (f.tipoOperacion() == TipoOperacion.VENTA) {
+                predicados.add(cb.equal(root.get("tipoOperacion"), TipoOperacion.VENTA));
+            }
             if (!f.incluirSinPlazas()) {
                 // Null: no es una residencia o no informó las plazas
                 predicados.add(cb.or(cb.isNull(root.get("plazasDisponibles")),

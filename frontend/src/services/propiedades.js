@@ -6,7 +6,7 @@ import { combinarResultados, consultasEstudiantes } from '../utils/estudiantes'
  *
  * `filtros` queda preparado para el issue #73. El backend acepta (todos opcionales):
  * precioMin, precioMax, moneda (USD | ARS), habitacionesMin, calle, disponibleAntesDe ("YYYY-MM-DD", #154),
- * y orden (RECIENTES por defecto, PRECIO_ASC, PRECIO_DESC).
+ * tipoOperacion (ALQUILER | VENTA; sin mandarlo vienen las dos) y orden (RECIENTES por defecto, PRECIO_ASC, PRECIO_DESC).
  * Los valores vacíos no se mandan.
  */
 export function listarPropiedades(filtros = {}) {

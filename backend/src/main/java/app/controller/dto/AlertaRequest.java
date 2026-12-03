@@ -1,6 +1,7 @@
 package app.controller.dto;
 
 import app.model.Moneda;
+import app.model.TipoOperacion;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
@@ -17,6 +18,8 @@ public class AlertaRequest {
     @Min(value = 1, message = "Las habitaciones mínimas deben ser al menos 1")
     private Integer habitacionesMin;
     private String calle;
+    // Alquiler (por defecto) o venta
+    private TipoOperacion tipoOperacion;
 
     public BigDecimal getPrecioMin() { return precioMin; }
     public void setPrecioMin(BigDecimal precioMin) { this.precioMin = precioMin; }
@@ -57,4 +60,7 @@ public class AlertaRequest {
     public boolean isRangoPrecioValido() {
         return precioMin == null || precioMax == null || precioMin.compareTo(precioMax) <= 0;
     }
+
+    public TipoOperacion getTipoOperacion() { return tipoOperacion; }
+    public void setTipoOperacion(TipoOperacion tipoOperacion) { this.tipoOperacion = tipoOperacion; }
 }

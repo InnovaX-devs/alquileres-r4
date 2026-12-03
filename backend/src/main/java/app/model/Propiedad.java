@@ -57,6 +57,10 @@ public class Propiedad {
 
     // ── Datos de alojamiento para estudiantes (issue #147). Todos opcionales: las propiedades
     // publicadas antes quedan con null / sin garantías y siguen funcionando igual.
+    /** Alquiler o venta. null en las publicadas antes de las ventas: cuentan como alquiler. */
+    @Enumerated(EnumType.STRING)
+    private TipoOperacion tipoOperacion;
+
     @Enumerated(EnumType.STRING)
     private TipoAlojamiento tipoAlojamiento;
 
@@ -141,8 +145,22 @@ public class Propiedad {
         return LocalDate.now(ZONA_HORARIA);
     }
 
+    /**
+     * Ya no está disponible: se alquiló o, si es una venta, se vendió. El estado guardado es ALQUILADA en
+     * los dos casos (un valor nuevo del enum chocaría con la restricción de la columna en la base);
+     * para mostrarlo se usa textoNoDisponible().
+     */
     public boolean estaAlquilada() {
         return getEstado() == EstadoPropiedad.ALQUILADA;
+    }
+
+    public boolean esVenta() {
+        return getTipoOperacion() == TipoOperacion.VENTA;
+    }
+
+    /** "Ya fue alquilada" o "Ya fue vendida". */
+    public String textoNoDisponible() {
+        return esVenta() ? "Esta propiedad ya fue vendida" : "Esta propiedad ya fue alquilada";
     }
 
     public boolean esResidencia() {
@@ -218,6 +236,9 @@ public class Propiedad {
 
     public LocalDate getDisponibleDesde() { return disponibleDesde; }
     public void setDisponibleDesde(LocalDate disponibleDesde) { this.disponibleDesde = disponibleDesde; }
+
+    public TipoOperacion getTipoOperacion() { return tipoOperacion != null ? tipoOperacion : TipoOperacion.ALQUILER; }
+    public void setTipoOperacion(TipoOperacion tipoOperacion) { this.tipoOperacion = tipoOperacion; }
 
     public TipoAlojamiento getTipoAlojamiento() { return tipoAlojamiento; }
     public void setTipoAlojamiento(TipoAlojamiento tipoAlojamiento) { this.tipoAlojamiento = tipoAlojamiento; }

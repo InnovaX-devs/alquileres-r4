@@ -6,17 +6,18 @@
 
 import { API_URL } from '../config/env'
 import { formatearPrecio, formatearUbicacion } from './propiedad'
+import { esVenta } from './operacion'
 
 /** Link con vista previa para compartir. */
 export function linkParaCompartir(id) {
   return `${API_URL}/compartir/propiedades/${id}`
 }
 
-/** "Depto centro · $ 350.000 por mes" (o la dirección si no tiene título). */
+/** "Depto centro · $ 350.000 por mes" (en una venta, sin "por mes"; sin título, la dirección). */
 export function textoParaCompartir(propiedad) {
   const nombre = propiedad.titulo?.trim() || formatearUbicacion(propiedad)
   const precio = formatearPrecio(propiedad.precio, propiedad.moneda)
-  const conPrecio = precio === 'Consultar precio' ? precio : `${precio} por mes`
+  const conPrecio = precio === 'Consultar precio' || esVenta(propiedad) ? precio : `${precio} por mes`
   return `${nombre} · ${conPrecio}`
 }
 

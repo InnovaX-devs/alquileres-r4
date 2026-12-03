@@ -12,6 +12,7 @@ import { ErrorConReintento, Vacio } from '../components/EstadoCarga'
 import SelectorOrden from '../components/SelectorOrden'
 import VerMas from '../components/VerMas'
 import { CLAVE_ORDEN, TARJETAS_POR_TANDA, esOrdenValido } from '../utils/orden'
+import { CLAVE_OPERACION, OPERACIONES_BUSQUEDA, VENTA, operacionDesde } from '../utils/operacion'
 
 const TARJETAS_DE_CARGA = 6
 
@@ -35,6 +36,30 @@ function TarjetaCargando({ indice }) {
 const grilla = 'grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3'
 // Con el mapa al lado, las tarjetas van en dos columnas como máximo
 const grillaConMapa = 'grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2'
+
+// Alquilar / Comprar: arriba del buscador, como las pestañas de los portales
+function SelectorOperacion({ valor, onCambiar }) {
+  return (
+    <div role="group" aria-label="Qué buscás" className="mb-6 inline-flex rounded-xl bg-white/10 p-1">
+      {OPERACIONES_BUSQUEDA.map((operacion) => {
+        const activa = valor === operacion.valor
+        return (
+          <button
+            key={operacion.valor}
+            type="button"
+            aria-pressed={activa}
+            onClick={() => onCambiar(operacion.valor)}
+            className={`rounded-lg px-5 py-2 text-[15px] font-bold transition focus:outline-none focus-visible:ring-3 focus-visible:ring-sol-400 ${
+              activa ? 'bg-white text-pino-900 shadow-sm' : 'text-white/80 hover:text-white'
+            }`}
+          >
+            {operacion.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
 function SelectorVista({ vista, onCambiar }) {
   const clase = (activa) =>
@@ -75,6 +100,9 @@ export default function Home() {
     const valor = new URLSearchParams(consulta).get(CLAVE_ORDEN) ?? ''
     return esOrdenValido(valor) ? valor : ''
   }, [consulta])
+  // Alquilar o comprar: también en la URL; sin el parámetro, alquiler (como antes de las ventas)
+  const operacion = useMemo(() => operacionDesde(new URLSearchParams(consulta).get(CLAVE_OPERACION)), [consulta])
+  const venta = operacion === VENTA
   // Las alertas no entienden "Disponible ahora" (#154): sin otro criterio no se ofrece crear una
   const conCriteriosDeAlerta = CLAVES_ALERTA.some((clave) => String(filtros[clave] ?? '').trim() !== '')
 
@@ -86,7 +114,7 @@ export default function Home() {
 
   useEffect(() => {
     let cancelado = false
-    listarPropiedades({ ...filtros, orden })
+    listarPropiedades({ ...filtros, orden, [CLAVE_OPERACION]: operacion })
       .then((datos) => {
         if (!cancelado) setResultado({ clave, propiedades: datos ?? [], error: null })
       })
@@ -96,7 +124,7 @@ export default function Home() {
     return () => {
       cancelado = true
     }
-  }, [filtros, orden, clave])
+  }, [filtros, orden, operacion, clave])
 
   const cargando = !resultado || resultado.clave !== clave
   const propiedades = cargando ? [] : resultado.propiedades
@@ -112,6 +140,19 @@ export default function Home() {
       if (valor !== '') params.set(c, valor)
     }
     if (orden) params.set(CLAVE_ORDEN, orden)
+    if (venta) params.set(CLAVE_OPERACION, VENTA)
+    setSearchParams(params)
+  }
+
+  // Cambiar entre alquilar y comprar: el precio de un alquiler no sirve para una compra, así que se
+  // borra el rango de precio; el resto de los filtros y el orden quedan
+  const cambiarOperacion = (nueva) => {
+    if (nueva === operacion) return
+    const params = new URLSearchParams(consulta)
+    params.delete('precioMin')
+    params.delete('precioMax')
+    if (nueva === VENTA) params.set(CLAVE_OPERACION, VENTA)
+    else params.delete(CLAVE_OPERACION)
     setSearchParams(params)
   }
 
@@ -150,7 +191,7 @@ export default function Home() {
   } else if (propiedades.length === 0) {
     contenido = (
       <Vacio
-        titulo="Todavía no hay propiedades publicadas"
+        titulo={venta ? 'Todavía no hay propiedades en venta' : 'Todavía no hay propiedades publicadas'}
         texto="Volvé a pasar en un rato o publicá la tuya."
         accion="Publicar una propiedad"
         to={estaAutenticado ? '/publicar' : '/login'}
@@ -208,7 +249,8 @@ export default function Home() {
           </svg>
         </div>
         <div className="relative max-w-[620px]">
-          <p className="mb-[18px] text-[15px] font-bold text-sol-400">Alquileres en Río Cuarto</p>
+          <SelectorOperacion valor={operacion} onCambiar={cambiarOperacion} />
+          <p className="mb-[18px] text-[15px] font-bold text-sol-400">{venta ? 'Propiedades en venta en Río Cuarto' : 'Alquileres en Río Cuarto'}</p>
           <h1 className="text-[clamp(40px,5.6vw,72px)] font-bold leading-[1.02] tracking-[-0.04em] text-white">
             Tu próximo lugar te está esperando
           </h1>
@@ -225,8 +267,10 @@ export default function Home() {
       <div className="mb-7 mt-16 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
         <h2 className="text-[30px] font-bold tracking-[-0.03em]">
           {cantidad === null
-            ? 'Propiedades en alquiler'
-            : `${cantidad} ${cantidad === 1 ? 'propiedad disponible' : 'propiedades disponibles'}`}
+            ? venta
+              ? 'Propiedades en venta'
+              : 'Propiedades en alquiler'
+            : `${cantidad} ${cantidad === 1 ? 'propiedad' : 'propiedades'} ${venta ? 'en venta' : 'en alquiler'}`}
         </h2>
         {cantidad > 1 && <SelectorOrden valor={orden} onCambiar={cambiarOrden} />}
         {cantidad > 0 && <SelectorVista vista={vista} onCambiar={setVista} />}

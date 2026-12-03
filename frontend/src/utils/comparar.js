@@ -1,5 +1,7 @@
 // Comparar propiedades (#152): selección guardada en el navegador y formato de las filas de la tabla.
 
+import { esVenta } from './operacion'
+
 export const MAXIMO_COMPARAR = 3
 
 // sessionStorage: dura lo que dura la visita (la pestaña abierta) y no se mezcla entre pestañas
@@ -72,9 +74,11 @@ export function formatearAumentos(meses) {
 
 /**
  * Lo que se paga por mes: alquiler + expensas.
- * → { monto, sinExpensasInformadas } · sin precio → null
+ * → { monto, sinExpensasInformadas } · sin precio, o si es una venta → null
  */
-export function costoTotal({ precio, expensas }) {
+export function costoTotal(propiedad) {
+  const { precio, expensas } = propiedad
+  if (esVenta(propiedad)) return null
   if (precio === null || precio === undefined || Number.isNaN(Number(precio))) return null
   const sinExpensasInformadas = expensas === null || expensas === undefined
   return { monto: Number(precio) + (sinExpensasInformadas ? 0 : Number(expensas)), sinExpensasInformadas }

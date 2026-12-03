@@ -30,6 +30,10 @@ public class Alerta {
     private Integer habitacionesMin;
     private String calle;
 
+    /** Alquiler o venta. null en las alertas creadas antes de las ventas: cuentan como alquiler. */
+    @Enumerated(EnumType.STRING)
+    private TipoOperacion tipoOperacion;
+
     // getters y setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -57,4 +61,7 @@ public class Alerta {
 
     public String getCalle() { return calle; }
     public void setCalle(String calle) { this.calle = calle; }
+
+    public TipoOperacion getTipoOperacion() { return tipoOperacion != null ? tipoOperacion : TipoOperacion.ALQUILER; }
+    public void setTipoOperacion(TipoOperacion tipoOperacion) { this.tipoOperacion = tipoOperacion; }
 }
