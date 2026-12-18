@@ -17,6 +17,7 @@ import MisAlertas from './pages/MisAlertas'
 import Comparar from './pages/Comparar'
 import Estudiantes from './pages/Estudiantes'
 import PerfilInmobiliaria from './pages/PerfilInmobiliaria'
+import RegistrarInmobiliaria from './pages/RegistrarInmobiliaria'
 import Admin from './pages/Admin'
 import Mensajes from './pages/Mensajes'
 import RutaAdmin from './components/RutaAdmin'
@@ -45,6 +46,7 @@ export default function App() {
         {/* Protegidas */}
         <Route element={<ProtectedRoute />}>
           <Route path="/perfil" element={<Perfil />} />
+          <Route path="/inmobiliarias/nueva" element={<RegistrarInmobiliaria />} />
           <Route path="/publicar" element={<PublicarPropiedad />} />
           <Route path="/mis-propiedades" element={<MisPropiedades />} />
           <Route path="/propiedades/:id/editar" element={<EditarPropiedad />} />
