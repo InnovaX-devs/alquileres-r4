@@ -58,7 +58,8 @@ function Links({ claseLink, clasePublicar, claseSalir, estaAutenticado, usuario,
       {!enAcceso && <NavLink to="/estudiantes" className={claseLink}>Estudiantes</NavLink>}
       {estaAutenticado ? (
         <>
-          <NavLink to="/mis-propiedades" className={claseLink}>Mis propiedades</NavLink>
+          {/* Las cuentas creadas para buscar no ven lo de publicar hasta activarlo desde el perfil */}
+          {usuario?.puedePublicar && <NavLink to="/mis-propiedades" className={claseLink}>Mis propiedades</NavLink>}
           <NavLink to="/favoritos" className={claseLink}>Favoritos</NavLink>
           <NavLink to="/alertas" className={claseLink}>Alertas</NavLink>
           <NavLink
@@ -95,7 +96,7 @@ function Links({ claseLink, clasePublicar, claseSalir, estaAutenticado, usuario,
           >
             Salir
           </button>
-          <NavLink to="/publicar" className={clasePublicar}>Publicar</NavLink>
+          {usuario?.puedePublicar && <NavLink to="/publicar" className={clasePublicar}>Publicar</NavLink>}
         </>
       ) : (
         <>

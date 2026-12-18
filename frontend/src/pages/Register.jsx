@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { api } from '../services/api'
 import { Aviso, Button, Card, Input } from '../components/ui'
 import PantallaAcceso from '../components/PantallaAcceso'
+import BotonesOpcion from '../components/BotonesOpcion'
 
 const PASSWORD_MIN = 8
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -26,7 +27,7 @@ export default function Register() {
   const { estaAutenticado } = useAuth()
   const navigate = useNavigate()
 
-  const [datos, setDatos] = useState({ nombre: '', email: '', password: '', confirmacion: '' })
+  const [datos, setDatos] = useState({ nombre: '', email: '', password: '', confirmacion: '', uso: 'buscar' })
   const [errores, setErrores] = useState({})
   const [errorGeneral, setErrorGeneral] = useState(null)
   const [enviando, setEnviando] = useState(false)
@@ -53,7 +54,7 @@ export default function Register() {
     try {
       await api.post(
         '/auth/register',
-        { nombre: datos.nombre.trim(), email, password: datos.password },
+        { nombre: datos.nombre.trim(), email, password: datos.password, quierePublicar: datos.uso === 'publicar' },
         { auth: false },
       )
       navigate('/login', { replace: true, state: { registrado: true, email } })
@@ -70,6 +71,17 @@ export default function Register() {
   return (
     <PantallaAcceso titulo="Crear cuenta">
       <Card as="form" onSubmit={enviar} noValidate className="space-y-4">
+        <BotonesOpcion
+          id="uso"
+          label="¿Qué vas a hacer?"
+          opciones={[
+            { valor: 'buscar', label: 'Buscar un lugar' },
+            { valor: 'publicar', label: 'Publicar propiedades' },
+          ]}
+          valor={datos.uso}
+          onCambiar={(valor) => setDatos((anteriores) => ({ ...anteriores, uso: valor }))}
+          ayuda="Si ahora solo querés buscar, podés activar la opción de publicar después desde tu perfil."
+        />
         <Input
           id="nombre"
           label="Nombre"

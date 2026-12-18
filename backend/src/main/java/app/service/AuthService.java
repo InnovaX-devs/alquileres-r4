@@ -59,6 +59,7 @@ public class AuthService {
         usuario.setEmail(email);
         usuario.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         usuario.setRol(Rol.USER);
+        usuario.setPublicador(Boolean.TRUE.equals(request.getQuierePublicar())); // por defecto, una cuenta para buscar
         usuario.setEmailVerificado(false); // queda sin verificar hasta confirmar el email (issue #108)
 
         Usuario guardado = usuarioRepository.save(usuario);

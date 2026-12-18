@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import SelectorImagenes from '../components/SelectorImagenes'
 import CamposPropiedad, { Seccion } from '../components/CamposPropiedad'
+import ActivarPublicacion from '../components/ActivarPublicacion'
 import RequisitosParaPublicar from '../components/RequisitosParaPublicar'
 import { Aviso, Button } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
@@ -191,6 +192,14 @@ function FormularioPublicar() {
  */
 export default function PublicarPropiedad() {
   const { usuario } = useAuth()
+  if (!usuario?.puedePublicar) {
+    return (
+      <div className="mx-auto max-w-xl">
+        <h1 className="text-[2.25rem] leading-tight font-extrabold tracking-[-0.03em]">Publicar propiedad</h1>
+        <ActivarPublicacion className="mt-6" />
+      </div>
+    )
+  }
   if (!usuario?.verificado) return <RequisitosParaPublicar usuario={usuario} />
   return <FormularioPublicar />
 }
