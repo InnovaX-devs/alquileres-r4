@@ -45,6 +45,11 @@ class PropiedadServiceDisponibilidadTest {
         Usuario usuario = new Usuario();
         usuario.setId(1L);
         usuario.setEmail("pub@test.com");
+        // Cuenta verificada: para publicar hace falta email confirmado y perfil completo
+        usuario.setNombre("Ana");
+        usuario.setTelefono("358-0000");
+        usuario.setDocumento("30111222");
+        usuario.setEmailVerificado(true);
         when(usuarioRepository.findByEmail("pub@test.com")).thenReturn(Optional.of(usuario));
         when(propiedadRepository.save(any(Propiedad.class))).thenAnswer(inv -> inv.getArgument(0));
     }

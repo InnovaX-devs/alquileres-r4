@@ -53,6 +53,12 @@ public class PropiedadService {
         Usuario usuario = usuarioRepository.findByEmail(emailUsuario)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
 
+        // Solo publican las cuentas verificadas: email confirmado y perfil completo
+        if (!usuario.isVerificado()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Para publicar tenés que confirmar tu email y completar tu perfil (nombre, teléfono y documento)");
+        }
+
         // Sin fecha, o desde hoy en adelante (issue #154)
         request.validarDisponibleDesde(null, Propiedad.hoy());
 

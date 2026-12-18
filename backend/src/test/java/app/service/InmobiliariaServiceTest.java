@@ -65,6 +65,11 @@ class InmobiliariaServiceTest {
         u.setEmail(email);
         u.setInmobiliaria(inmobiliaria);
         u.setRolInmobiliaria(rol);
+        // Cuenta verificada: para publicar hace falta email confirmado y perfil completo
+        u.setNombre("Usuario " + id);
+        u.setTelefono("358-0000");
+        u.setDocumento("30111222");
+        u.setEmailVerificado(true);
         when(usuarioRepository.findByEmail(email)).thenReturn(Optional.of(u));
         when(usuarioRepository.findById(id)).thenReturn(Optional.of(u));
         return u;

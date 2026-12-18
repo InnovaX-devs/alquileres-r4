@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import SelectorImagenes from '../components/SelectorImagenes'
 import CamposPropiedad, { Seccion } from '../components/CamposPropiedad'
+import RequisitosParaPublicar from '../components/RequisitosParaPublicar'
 import { Aviso, Button } from '../components/ui'
+import { useAuth } from '../hooks/useAuth'
 import { publicarPropiedad, subirImagenPropiedad } from '../services/propiedades'
 import { liberarPreview } from '../utils/imagenes'
 import {
@@ -24,7 +26,7 @@ import {
  * Si falla una foto se corta ahí, para no desordenar las siguientes: la propiedad ya quedó creada,
  * así que el formulario se bloquea y se puede reintentar desde esa foto o ir igual al detalle.
  */
-export default function PublicarPropiedad() {
+function FormularioPublicar() {
   const navigate = useNavigate()
 
   const [datos, setDatos] = useState(PROPIEDAD_VACIA)
@@ -181,4 +183,14 @@ export default function PublicarPropiedad() {
       </form>
     </div>
   )
+}
+
+/**
+ * Publicar exige una cuenta verificada (email confirmado y perfil completo): el backend lo rechaza con 403.
+ * Acá se explica qué falta antes de que llene todo el formulario para nada.
+ */
+export default function PublicarPropiedad() {
+  const { usuario } = useAuth()
+  if (!usuario?.verificado) return <RequisitosParaPublicar usuario={usuario} />
+  return <FormularioPublicar />
 }
