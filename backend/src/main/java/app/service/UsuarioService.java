@@ -22,6 +22,13 @@ public class UsuarioService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
     }
 
+    /** Activa la opción de publicar en una cuenta creada para buscar. Si ya puede publicar, no cambia nada. */
+    public Usuario activarPublicacion(String email) {
+        Usuario usuario = obtenerPorEmail(email);
+        usuario.setPublicador(true);
+        return usuarioRepository.save(usuario);
+    }
+
     public Usuario actualizarPerfil(String email, ActualizarPerfilRequest request) {
         Usuario usuario = obtenerPorEmail(email);
 

@@ -67,6 +67,13 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     private RolInmobiliaria rolInmobiliaria;
 
+    /**
+     * Si la cuenta se creó (o se activó después) para publicar propiedades. null en las cuentas anteriores a esta
+     * opción: siguen pudiendo publicar, para no quitarle nada a quien ya usaba la app. Las nuevas lo traen definido.
+     * En el código usar puedePublicar().
+     */
+    private Boolean publicador;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -87,6 +94,17 @@ public class Usuario {
      * contacto de los publicadores. Completar el perfil solo ya no alcanza.
      */
     public boolean isVerificado() { return emailVerificado && isPerfilCompleto(); }
+
+    /**
+     * Puede publicar propiedades: quien pertenece a una inmobiliaria, quien eligió publicar y las cuentas
+     * anteriores a esa opción. Publicar además exige la cuenta verificada (isVerificado()).
+     */
+    public boolean puedePublicar() {
+        return inmobiliaria != null || !Boolean.FALSE.equals(publicador);
+    }
+
+    public Boolean getPublicador() { return publicador; }
+    public void setPublicador(Boolean publicador) { this.publicador = publicador; }
 
     /** Tiene nombre, teléfono y documento (issue #71). */
     public boolean isPerfilCompleto() {

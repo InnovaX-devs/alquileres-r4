@@ -4,3 +4,8 @@ import { api } from './api'
 export function eliminarCuenta(password) {
   return api.delete('/usuarios/me', { body: { password } })
 }
+
+/** Activar la opción de publicar en una cuenta creada para buscar: POST /usuarios/publicador. */
+export function activarPublicacion() {
+  return api.post('/usuarios/publicador')
+}

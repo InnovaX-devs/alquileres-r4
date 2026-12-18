@@ -1,5 +1,10 @@
 import { api } from './api'
 
+/** Registra una inmobiliaria (POST /inmobiliarias): quien la crea queda como su administrador y ella, sin verificar. */
+export function crearInmobiliaria(datos) {
+  return api.post('/inmobiliarias', datos)
+}
+
 /** Perfil público de una inmobiliaria: GET /inmobiliarias/{id}/perfil. Con sesión verificada incluye el contacto. */
 export function obtenerPerfilInmobiliaria(id) {
   return api.get(`/inmobiliarias/${encodeURIComponent(id)}/perfil`)

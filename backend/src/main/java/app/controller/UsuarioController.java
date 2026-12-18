@@ -26,6 +26,13 @@ public class UsuarioController {
         return ApiResponse.ok("Usuario obtenido", new UsuarioResponse(usuario));
     }
 
+    /** Activa la opción de publicar propiedades en la cuenta (quien se registró para buscar). */
+    @PostMapping("/publicador")
+    public ResponseEntity<ApiResponse<UsuarioResponse>> activarPublicacion(Authentication authentication) {
+        Usuario actualizado = usuarioService.activarPublicacion(authentication.getName());
+        return ApiResponse.ok("Ya podés publicar propiedades", new UsuarioResponse(actualizado));
+    }
+
     @PatchMapping("/perfil")
     public ResponseEntity<ApiResponse<UsuarioResponse>> actualizarPerfil(
             @RequestBody ActualizarPerfilRequest request,

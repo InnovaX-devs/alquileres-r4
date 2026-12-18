@@ -3,6 +3,8 @@ import { useAuth } from '../hooks/useAuth'
 import FormularioPerfil from '../components/FormularioPerfil'
 import BotonReenviarConfirmacion from '../components/BotonReenviarConfirmacion'
 import EliminarCuenta from '../components/EliminarCuenta'
+import ActivarPublicacion from '../components/ActivarPublicacion'
+import SeccionInmobiliaria from '../components/SeccionInmobiliaria'
 import { ErrorConReintento } from '../components/EstadoCarga'
 import { Aviso, Button, Card, CargandoPagina } from '../components/ui'
 import { datosFaltantesParaVerificar, unirConY } from '../utils/perfil'
@@ -198,6 +200,10 @@ export default function Perfil() {
           </dl>
         )}
       </Card>
+
+      {!usuario.puedePublicar && <ActivarPublicacion className="mt-6" />}
+
+      <SeccionInmobiliaria usuario={usuario} />
 
       {usuario.rol !== 'ADMIN' && <EliminarCuenta />}
     </div>

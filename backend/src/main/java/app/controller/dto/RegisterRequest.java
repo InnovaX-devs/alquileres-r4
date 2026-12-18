@@ -22,6 +22,9 @@ public class RegisterRequest {
     @Size(min = PASSWORD_MIN, max = 100, message = "La contraseña debe tener entre 8 y 100 caracteres")
     private String password;
 
+    /** Si se registra para publicar propiedades; sin dato o false, la cuenta es para buscar. */
+    private Boolean quierePublicar;
+
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
 
@@ -30,4 +33,7 @@ public class RegisterRequest {
 
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
+
+    public Boolean getQuierePublicar() { return quierePublicar; }
+    public void setQuierePublicar(Boolean quierePublicar) { this.quierePublicar = quierePublicar; }
 }

@@ -13,6 +13,9 @@ public class UsuarioResponse {
     private boolean emailVerificado;  // issue #108
     private boolean perfilCompleto;   // nombre, teléfono y documento
     private String rol;
+    private Long inmobiliariaId;       // null si no pertenece a ninguna
+    private String rolInmobiliaria;    // ADMINISTRADOR | AGENTE; null si no pertenece a ninguna
+    private boolean puedePublicar;     // false en las cuentas creadas solo para buscar
 
     public UsuarioResponse(Usuario usuario) {
         this.id = usuario.getId();
@@ -25,6 +28,10 @@ public class UsuarioResponse {
         this.emailVerificado = usuario.isEmailVerificado();
         this.perfilCompleto = usuario.isPerfilCompleto();
         this.rol = usuario.getRol() != null ? usuario.getRol().name() : null;
+        // Solo se lee el id: no hace falta cargar la inmobiliaria
+        this.inmobiliariaId = usuario.getInmobiliaria() != null ? usuario.getInmobiliaria().getId() : null;
+        this.rolInmobiliaria = usuario.getRolInmobiliaria() != null ? usuario.getRolInmobiliaria().name() : null;
+        this.puedePublicar = usuario.puedePublicar();
     }
 
     public Long getId() { return id; }
@@ -37,4 +44,7 @@ public class UsuarioResponse {
     public boolean isEmailVerificado() { return emailVerificado; }
     public boolean isPerfilCompleto() { return perfilCompleto; }
     public String getRol() { return rol; }
+    public Long getInmobiliariaId() { return inmobiliariaId; }
+    public String getRolInmobiliaria() { return rolInmobiliaria; }
+    public boolean isPuedePublicar() { return puedePublicar; }
 }
